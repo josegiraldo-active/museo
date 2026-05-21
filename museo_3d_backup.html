@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Museo 3D · La Tierra que se Agota · Cap. 7-8-9</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;overflow:hidden;font-family:Georgia,serif}
+canvas{display:block;position:fixed;inset:0}
+
+/* ── OVERLAY DE INICIO ─────────────────────────────────── */
+#overlay{position:fixed;inset:0;z-index:100;
+  background:radial-gradient(ellipse at center,#071a0c 0%,#020808 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:2rem;transition:opacity .8s}
+#overlay h1{font-size:clamp(2.2rem,7vw,5rem);color:#f4e8c1;margin-bottom:.3rem;letter-spacing:.06em;text-shadow:0 0 80px rgba(92,191,130,.25),0 4px 30px rgba(0,0,0,.8);animation:titleIn 1.2s ease-out both}
+@keyframes titleIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.acc1{color:#5cbf82}.acc2{color:#c9a227}.acc3{color:#d43a00}
+#overlay .tag{font-size:.7rem;letter-spacing:.4em;color:#3a6a4a;text-transform:uppercase;margin-bottom:.6rem;animation:fadeIn 1s .3s both}
+#overlay .sub{font-size:clamp(.9rem,2.2vw,1.1rem);color:#5a6a5a;font-style:italic;margin-bottom:2.2rem;animation:fadeIn 1s .5s both}
+#overlay .intro{max-width:560px;font-size:.95rem;color:#7a8a7a;line-height:1.85;margin-bottom:2.8rem;animation:fadeIn 1s .7s both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+#start-btn{padding:1rem 3.5rem;background:transparent;border:1px solid #5cbf82;color:#5cbf82;
+  font-size:.8rem;letter-spacing:.25em;text-transform:uppercase;cursor:pointer;
+  font-family:Georgia,serif;transition:all .35s;position:relative;overflow:hidden;
+  animation:fadeIn 1s .9s both}
+#start-btn::before{content:'';position:absolute;inset:0;background:#5cbf82;transform:translateX(-101%);transition:transform .35s}
+#start-btn:hover::before{transform:translateX(0)}
+#start-btn:hover{color:#020808}
+#start-btn span{position:relative;z-index:1}
+.ctrl-list{margin-top:2rem;display:flex;gap:2.5rem;justify-content:center;flex-wrap:wrap;animation:fadeIn 1s 1.1s both}
+.ctrl-item{font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:#3a4a3a;line-height:2}
+.ctrl-key{display:inline-block;padding:.15rem .5rem;border:1px solid #3a4a3a;border-radius:3px;margin-right:.35rem;background:rgba(58,74,58,.15)}
+
+/* ── CROSSHAIR ─────────────────────────────────────────── */
+#xhair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:10;pointer-events:none;display:none;width:20px;height:20px}
+#xhair::before,#xhair::after{content:'';position:absolute;background:rgba(255,255,255,.65)}
+#xhair::before{width:1px;height:100%;left:50%;transform:translateX(-50%)}
+#xhair::after{height:1px;width:100%;top:50%;transform:translateY(-50%)}
+.playing #xhair{display:block}
+.hovered #xhair::before,.hovered #xhair::after{background:var(--room-acc,#5cbf82)}
+
+/* ── HUD ───────────────────────────────────────────────── */
+#hud{position:fixed;bottom:1.8rem;left:50%;transform:translateX(-50%);
+  z-index:10;text-align:center;pointer-events:none;display:none;opacity:0;transition:opacity .6s}
+.playing #hud{display:block;opacity:1}
+#hud .rl{font-size:.6rem;letter-spacing:.35em;text-transform:uppercase;color:#5a6050;margin-bottom:.2rem}
+#hud .rn{font-size:.88rem;color:#e0d8c0}
+#hud .dots{display:flex;gap:1rem;justify-content:center;margin-top:.55rem}
+#hud .dot{width:8px;height:8px;border-radius:50%;border:1px solid #444;background:transparent;transition:all .5s}
+.d1.on{background:#5cbf82!important;border-color:#5cbf82!important;box-shadow:0 0 8px #5cbf82}
+.d2.on{background:#c9a227!important;border-color:#c9a227!important;box-shadow:0 0 8px #c9a227}
+.d3.on{background:#d43a00!important;border-color:#d43a00!important;box-shadow:0 0 8px #d43a00}
+
+/* ── HINT ──────────────────────────────────────────────── */
+#hint{position:fixed;bottom:5.5rem;left:50%;transform:translateX(-50%);
+  z-index:10;display:none;pointer-events:none;
+  background:rgba(0,0,0,.8);padding:.4rem 1.4rem;border:1px solid rgba(255,255,255,.12)}
+#hint p{font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:#c8c0a8}
+.playing.hovered #hint{display:block}
+
+/* ── BANNER DE CAPÍTULO ────────────────────────────────── */
+#banner{position:fixed;top:4.5rem;left:50%;transform:translateX(-50%) translateY(-20px);
+  z-index:10;background:rgba(4,10,6,.93);border:1px solid rgba(255,255,255,.07);
+  padding:.65rem 2.5rem;text-align:center;pointer-events:none;
+  opacity:0;transition:opacity .7s,transform .7s}
+#banner.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#banner .bs{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:#6a8060}
+#banner .bt{font-size:.88rem;color:#e0d8c0;margin-top:.15rem}
+
+/* ── MODAL ─────────────────────────────────────────────── */
+#modal{position:fixed;inset:0;z-index:200;background:rgba(2,6,4,.98);
+  display:none;flex-direction:column;align-items:center;justify-content:center;padding:2rem;
+  backdrop-filter:blur(8px)}
+#modal.open{display:flex;animation:modalIn .5s ease-out both}
+@keyframes modalIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+#mscroll{max-width:680px;width:100%;max-height:80vh;overflow-y:auto;padding-right:.8rem}
+#mscroll::-webkit-scrollbar{width:4px}
+#mscroll::-webkit-scrollbar-thumb{background:var(--acc,#5cbf82);border-radius:2px}
+#mscroll::-webkit-scrollbar-track{background:rgba(255,255,255,.05)}
+#micon{font-size:3.5rem;margin-bottom:1rem;display:block;text-shadow:0 0 30px rgba(255,255,255,.1);animation:iconPop .6s .2s both}
+@keyframes iconPop{from{opacity:0;transform:scale(.5) rotate(-10deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+#mtitle{font-size:clamp(1.5rem,3.5vw,2.2rem);color:#f4e8c1;line-height:1.25;margin-bottom:.4rem;letter-spacing:.02em}
+#mchap{font-size:.65rem;letter-spacing:.3em;text-transform:uppercase;color:var(--acc,#5cbf82);margin-bottom:1.4rem;opacity:.9}
+.mrule{width:60px;height:2px;background:var(--acc,#5cbf82);margin-bottom:1.5rem;box-shadow:0 0 12px var(--acc,#5cbf82)}
+#mbody p{font-size:1rem;line-height:1.9;color:#8a9080;margin-bottom:1rem}
+#mbody em{font-style:italic;color:#d8d0b8}
+#mbody strong{color:var(--acc,#5cbf82);font-weight:normal}
+#mquote{margin-top:1.4rem;padding:1.2rem 1.5rem;border-left:3px solid var(--acc,#5cbf82);
+  background:rgba(255,255,255,.03);border-radius:0 6px 6px 0;
+  font-style:italic;color:var(--acc,#5cbf82);font-size:.9rem;line-height:1.75}
+#mclose{padding:.7rem 2.2rem;background:transparent;
+  border:1px solid rgba(255,255,255,.2);color:#8a8070;
+  font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;
+  cursor:pointer;font-family:Georgia,serif;transition:all .3s}
+#mclose:hover{border-color:var(--acc,#5cbf82);color:var(--acc,#5cbf82);box-shadow:0 0 15px rgba(92,191,130,.15)}
+
+/* ── RESUME / PAUSED ───────────────────────────────────── */
+#resume,#paused{position:fixed;inset:0;z-index:150;display:none;
+  align-items:center;justify-content:center;flex-direction:column;gap:.8rem;
+  background:rgba(0,0,0,.65);cursor:pointer}
+#resume.on,#paused.on{display:flex}
+#resume p,#paused p{font-size:.75rem;letter-spacing:.3em;text-transform:uppercase;color:#7a8070}
+#resume .sub2,#paused .sub2{font-size:.62rem;color:#4a4a40;letter-spacing:.18em}
+
+/* ── TOGGLE SALA 3 ─────────────────────────────────────── */
+#r3hud{position:fixed;bottom:8.5rem;left:50%;transform:translateX(-50%);
+  z-index:10;text-align:center;pointer-events:auto;display:none;opacity:0;transition:opacity .6s}
+#r3hud.on{display:block;opacity:1}
+#r3toggle{display:block;margin:0 auto .4rem;padding:.5rem 1.8rem;
+  background:transparent;border:1px solid #d43a00;color:#d43a00;
+  font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;
+  font-family:Georgia,serif;transition:all .3s}
+#r3toggle:hover{background:rgba(212,58,0,.12)}
+#r3toggle.antes{border-color:#5cbf82;color:#5cbf82}
+#r3toggle.antes:hover{background:rgba(92,191,130,.12)}
+#r3lbl{font-size:.55rem;letter-spacing:.18em;text-transform:uppercase;color:#5a2a18;transition:color .4s}
+
+/* ── TRANSICIÓN SALA 3 ─────────────────────────────────── */
+#r3trans{position:fixed;inset:0;z-index:350;
+  background:radial-gradient(ellipse at center,#2a0404 0%,#000 80%);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  pointer-events:none;opacity:0;transition:opacity .35s}
+#r3trans.show{opacity:1;pointer-events:auto}
+#r3trans .tt{font-size:clamp(1.4rem,4vw,2.8rem);color:#d43a00;
+  letter-spacing:.12em;text-align:center;font-family:Georgia,serif;line-height:1.3}
+#r3trans .ts{font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;
+  color:#6a2010;margin-top:.6rem}
+
+/* ── LABEL FLOTANTE DE HOTSPOT ─────────────────────────── */
+#hslabel{position:fixed;top:50%;left:50%;transform:translate(-50%,-140%);
+  z-index:10;pointer-events:none;display:none;text-align:center;
+  background:rgba(4,10,6,.92);border:1px solid rgba(255,255,255,.12);
+  padding:.35rem 1.2rem;transition:opacity .25s}
+#hslabel.show{display:block}
+#hslabel .hst{font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;
+  color:#e0d8c0;white-space:nowrap}
+#hslabel .hsd{font-size:.55rem;letter-spacing:.12em;color:#5a6050;margin-top:.15rem}
+
+/* ── INDICADOR DE NARRACIÓN ────────────────────────────── */
+#audiobox{position:fixed;bottom:1.5rem;right:1.5rem;z-index:210;
+  display:none;align-items:center;gap:.6rem;
+  background:rgba(4,10,6,.93);border:1px solid rgba(255,255,255,.1);
+  padding:.4rem .9rem}
+#audiobox.on{display:flex}
+#audiobox .abwaves{display:flex;gap:3px;align-items:flex-end;height:16px}
+#audiobox .abwaves span{display:block;width:3px;background:var(--acc,#5cbf82);
+  border-radius:2px;animation:abwave 1s ease-in-out infinite}
+#audiobox .abwaves span:nth-child(2){animation-delay:.15s}
+#audiobox .abwaves span:nth-child(3){animation-delay:.3s}
+#audiobox .abwaves span:nth-child(4){animation-delay:.45s}
+@keyframes abwave{0%,100%{height:4px}50%{height:16px}}
+#audiobox .abtxt{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;
+  color:#8a9080}
+#abmute{padding:.2rem .5rem;background:transparent;border:1px solid rgba(255,255,255,.15);
+  color:#6a6055;font-size:.6rem;cursor:pointer;font-family:Georgia,serif}
+#abmute:hover{border-color:#e0d8c0;color:#e0d8c0}
+
+/* ── DISTANCIA AL HOTSPOT ──────────────────────────────── */
+#hsdist{position:fixed;top:50%;left:50%;transform:translate(-50%,-220%);
+  z-index:10;pointer-events:none;display:none;
+  font-size:.55rem;letter-spacing:.12em;color:#5a6050}
+.hovered #hsdist{display:block}
+</style>
+</head>
+<body>
+
+<div id="overlay">
+  <div class="tag">Augusto Ángel Maya · La Fragilidad Ambiental de la Cultura</div>
+  <h1>La Tierra que se <span class="acc1">Agota</span></h1>
+  <p class="sub">Museo 3D Interactivo · Capítulos 7, 8 y 9</p>
+  <p class="intro">Recorre tres salas que narran el colapso ecológico de Europa: desde el descanso medieval hasta la conquista de América. Camina, observa, acércate a los objetos interactivos y haz clic para escuchar la historia.</p>
+  <button id="start-btn"><span>Entrar al Museo</span></button>
+  <div class="ctrl-list">
+    <div class="ctrl-item"><span class="ctrl-key">W A S D</span>Mover</div>
+    <div class="ctrl-item"><span class="ctrl-key">Ratón</span>Mirar</div>
+    <div class="ctrl-item"><span class="ctrl-key">Clic</span>Interactuar</div>
+    <div class="ctrl-item"><span class="ctrl-key">ESC</span>Pausar</div>
+  </div>
+</div>
+
+<canvas id="c"></canvas>
+<div id="xhair"></div>
+<div id="hud">
+  <div class="rl">Sala actual</div>
+  <div class="rn" id="rname">—</div>
+  <div class="dots">
+    <div class="dot d1" id="d1"></div>
+    <div class="dot d2" id="d2"></div>
+    <div class="dot d3" id="d3"></div>
+  </div>
+</div>
+<div id="hint"><p>Clic para explorar</p></div>
+<div id="r3hud">
+  <button id="r3toggle">&#9889; Activar: La Ruptura del Ritmo</button>
+  <div id="r3lbl">ANTES &middot; Paisaje Prehisp&aacute;nico</div>
+</div>
+<div id="r3trans">
+  <div class="tt" id="r3transtext">LA RUPTURA</div>
+  <div class="ts" id="r3transsub">1492 &middot; El Mundo Cambia Para Siempre</div>
+</div>
+<div id="banner"><div class="bs" id="bsub"></div><div class="bt" id="btitle"></div></div>
+
+<div id="hslabel"><div class="hst" id="hsltext"></div><div class="hsd" id="hsldist"></div></div>
+<div id="hsdist"></div>
+
+<div id="audiobox">
+  <div class="abwaves"><span></span><span></span><span></span><span></span></div>
+  <span class="abtxt">Narrando...</span>
+  <button id="abmute">Silenciar</button>
+</div>
+
+<div id="modal">
+  <div id="mscroll">
+    <span id="micon"></span>
+    <h2 id="mtitle"></h2><p id="mchap"></p>
+    <div class="mrule"></div>
+    <div id="mbody"></div>
+    <blockquote id="mquote"></blockquote>
+    <div style="display:flex;gap:.6rem;margin-top:1.6rem;flex-wrap:wrap;justify-content:center">
+      <button id="mclose">Cerrar · ESC</button>
+      <button id="msilence" style="padding:.6rem 2rem;background:transparent;border:1px solid var(--acc,#5cbf82);color:var(--acc,#5cbf82);font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;font-family:Georgia,serif;transition:all .3s">🔇 Silenciar</button>
+    </div>
+  </div>
+</div>
+<div id="resume"><p>Recorrido en pausa</p><p class="sub2">Haz clic para continuar</p></div>
+<div id="paused"><p>Pausado</p><p class="sub2">Haz clic para continuar</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+
+// ── Detección de errores críticos ──
+if(typeof THREE==='undefined'){
+  document.body.innerHTML='<div style="position:fixed;inset:0;background:#020808;display:flex;align-items:center;justify-content:center;padding:2rem;text-align:center;font-family:Georgia,serif;color:#5cbf82;z-index:9999;"><div><h1 style="font-size:1.8rem;margin-bottom:1rem;">Error de carga</h1><p style="color:#7a8a7a;line-height:1.7;max-width:480px;margin:0 auto;">No se pudo cargar la librería 3D (Three.js).<br>Verifica tu conexión a internet y que <code style="background:#0a1a0f;padding:.1rem .3rem;border-radius:3px;">cdnjs.cloudflare.com</code> no esté bloqueado por tu antivirus o red.</p></div></div>';
+  throw new Error('THREE no cargado');
+}
+if(location.protocol==='file:'){
+  console.warn('[Museo 3D] Estás abriendo este archivo desde el disco local (file://). El navegador bloqueará el control de cámara. Usa un servidor local (Live Server, npx serve, etc.)');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 1. POINTER LOCK CONTROLS (inlineado — sin dependencia de CDN externo)
+// ══════════════════════════════════════════════════════════════════════════════
+THREE.PointerLockControls=function(cam,dom){
+  this.domElement=dom||document.body;this.isLocked=false;
+  this.minPolarAngle=0.06;this.maxPolarAngle=Math.PI-0.06;
+  var s=this,eu=new THREE.Euler(0,0,0,'YXZ'),PI2=Math.PI/2;
+  function onMove(e){
+    if(!s.isLocked)return;
+    eu.setFromQuaternion(cam.quaternion);
+    eu.y-=(e.movementX||0)*0.0022;
+    eu.x-=(e.movementY||0)*0.0022;
+    eu.x=Math.max(PI2-s.maxPolarAngle,Math.min(PI2-s.minPolarAngle,eu.x));
+    cam.quaternion.setFromEuler(eu);
+  }
+  function onChg(){
+    s.isLocked=document.pointerLockElement===s.domElement||document.mozPointerLockElement===s.domElement;
+    s.dispatchEvent({type:s.isLocked?'lock':'unlock'});
+  }
+  document.addEventListener('mousemove',onMove);
+  document.addEventListener('pointerlockchange',onChg);
+  document.addEventListener('mozpointerlockchange',onChg);
+  document.addEventListener('pointerlockerror',function(){s.dispatchEvent({type:'error',message:'POINTER_LOCK_DENIED'});});
+  document.addEventListener('mozpointerlockerror',function(){s.dispatchEvent({type:'error',message:'POINTER_LOCK_DENIED'});});
+  this.lock=function(){
+    if(location.protocol==='file:'){
+      s.dispatchEvent({type:'error',message:'FILE_PROTOCOL'});
+      return false;
+    }
+    s.domElement.requestPointerLock();
+    return true;
+  };
+  this.unlock=function(){document.exitPointerLock();};
+  this.dispose=function(){document.removeEventListener('mousemove',onMove);document.removeEventListener('pointerlockchange',onChg);};
+};
+THREE.PointerLockControls.prototype=Object.create(THREE.EventDispatcher.prototype);
+THREE.PointerLockControls.prototype.constructor=THREE.PointerLockControls;
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 2. CONTENIDO DE EXHIBICIONES
+// ══════════════════════════════════════════════════════════════════════════════
+const DATA={
+  r1:[
+    {icon:'🏛️',acc:'#5cbf82',title:'La Máquina que se Rompió',
+     chap:'Sala I · Capítulo 7 · El Medioevo',
+     body:`<p>Roma no cayó solo por invasiones bárbaras. Cayó porque había <em>agotado su base material</em>. La explotación intensiva de tierras agrícolas, la deforestación para construcción y carbón, y el uso de mano de obra esclava como sustituto de innovación tecnológica crearon una <em>máquina extractiva sin mecanismos de recuperación</em>.</p><p>Cuando esa máquina se rompió —con el feudalismo fragmentando las grandes haciendas imperiales— la presión sobre los ecosistemas disminuyó de forma dramática. No por voluntad ecológica, sino por <strong>colapso sistémico</strong>. La tierra tomó el respiro que nadie le había concedido.</p>`,
+     quote:'"La forma en que una sociedad se organiza y usa la tecnología impacta directamente el ambiente. En el caso de Roma, la explotación intensa de la tierra terminó debilitando todo el sistema." — Ángel Maya',
+     narracion:'Roma no cayó solo por las invasiones bárbaras. Cayó porque había agotado su base material. La explotación intensiva de tierras agrícolas, la deforestación masiva para construcción y carbón, y el uso de mano de obra esclava como sustituto de innovación tecnológica... crearon una máquina extractiva sin mecanismos de recuperación. Cuando esa máquina se rompió —con el feudalismo fragmentando las grandes haciendas imperiales— la presión sobre los ecosistemas disminuyó de forma dramática. No por voluntad ecológica, sino por colapso sistémico. La tierra, finalmente, tomó el respiro que nadie le había concedido.',
+     audioPath:'audios/narracion_r1_maquina.wav'},
+    {icon:'🌲',acc:'#5cbf82',title:'El Bosque que Regresó',
+     chap:'Sala I · Capítulo 7 · El Medioevo',
+     body:`<p>Con la fragmentación del Imperio, las grandes villas agrícolas romanas se desintegraron. El comercio colapsó. La población disminuyó. En ese vacío de actividad humana, <em>los bosques comenzaron a recuperarse</em> de forma lenta pero sostenida.</p><p>No fue una política ambiental consciente. Los pueblos germánicos que llegaron traían técnicas menos intensivas y vivían más integrados con el bosque. El "descanso del saqueo" del Medioevo temprano fue el primer gran respiro ecológico de Europa en siglos — un respiro <strong>accidental e involuntario</strong>.</p>`,
+     quote:'"El Medioevo significó un relativo descanso del saqueo ecológico: no por elección, sino porque el sistema que lo impulsaba había colapsado bajo su propio peso."',
+     narracion:'Con la fragmentación del Imperio Romano, las grandes villas agrícolas se desintegraron. El comercio colapsó. La población disminuyó. En ese vacío de actividad humana, los bosques comenzaron a recuperarse de forma lenta pero sostenida. No fue una política ambiental consciente. Los pueblos germánicos que llegaron traían técnicas menos intensivas y vivían más integrados con el bosque. El descanso del saqueo del Medioevo temprano fue el primer gran respiro ecológico de Europa en siglos. Un respiro accidental, involuntario... pero real.',
+     audioPath:'audios/narracion_r1_bosque.wav'},
+    {icon:'☠️',acc:'#5cbf82',title:'La Peste Negra',
+     chap:'Sala I · Capítulo 7 · El Medioevo y el Descanso del Saqueo',
+     body:`<p>La Peste Negra (1347–1353) no fue un evento aleatorio. Fue el resultado de décadas de <em>deterioro ambiental acumulado</em>: suelos agotados que produjeron hambruna, ciudades hacinadas por la escasez de tierra, y poblaciones malnutridas sin defensas inmunológicas.</p><p>Murió entre <strong>un tercio y la mitad de la población europea</strong>. La naturaleza presentó su primera gran factura al modelo de explotación medieval. No fue castigo divino: fue consecuencia lógica de haber superado la capacidad de carga de los ecosistemas.</p>`,
+     quote:'"La historia muestra que cuando se llega a ese punto, las crisis llegan sí o sí." — Ángel Maya',
+     narracion:'La Peste Negra, entre mil trescientos cuarenta y siete y mil trescientos cincuenta y tres, no fue un evento aleatorio. Fue el resultado de décadas de deterioro ambiental acumulado: suelos agotados que produjeron hambruna, ciudades hacinadas por la escasez de tierra, y poblaciones malnutridas sin defensas inmunológicas. Murió entre un tercio y la mitad de la población europea. La naturaleza presentó su primera gran factura al modelo de explotación medieval. No fue castigo divino: fue consecuencia lógica de haber superado la capacidad de carga de los ecosistemas.',
+     audioPath:'audios/narracion_r1_peste.wav'},
+  ],
+  r2:[
+    {icon:'⚖️',acc:'#c9a227',title:'La Desacralización de la Naturaleza',
+     chap:'Sala II · Capítulo 8 · La Época de los Renacimientos',
+     body:`<p>La gran revolución del Renacimiento no fue artística en primer término: fue <em>filosófica</em>. La burguesía necesitó desacralizar la naturaleza. Si era divina, no podía explotarse sin consecuencias morales. Pero si era un conjunto de recursos <em>medibles, calculables y apropiables</em>, el comercio tenía plena justificación.</p><p>El derecho romano reactivado y la ciencia racional fueron los instrumentos de esa transformación. <strong>La naturaleza dejó de ser hogar para convertirse en materia prima</strong>. Este cambio filosófico, más que cualquier tecnología, es la causa profunda de la crisis ambiental que seguimos viviendo.</p>`,
+     quote:'"La burguesía necesitó crear una racionalidad que desacralizara la naturaleza, viéndola ya no como algo divino sino como un objeto de dominio técnico para la acumulación de capital." — Ángel Maya',
+     narracion:'La gran revolución del Renacimiento no fue artística en primer término: fue filosófica. La burguesía necesitó desacralizar la naturaleza. Si era divina, no podía explotarse sin consecuencias morales. Pero si era un conjunto de recursos medibles, calculables y apropiables, el comercio tenía plena justificación. El derecho romano reactivado y la ciencia racional fueron los instrumentos de esa transformación. La naturaleza dejó de ser hogar para convertirse en materia prima. Este cambio filosófico, más que cualquier tecnología, es la causa profunda de la crisis ambiental que seguimos viviendo.',
+     audioPath:'audios/narracion_r2_desacralizacion.wav'},
+    {icon:'🌾',acc:'#c9a227',title:'La Revolución del Arado',
+     chap:'Sala II · Capítulo 8 · La Época de los Renacimientos',
+     body:`<p>El arado de ruedas con vertedera y la rotación trienal de cultivos fueron las grandes innovaciones del siglo XI-XII. Permitieron romper suelos más duros y mantener parcialmente la fertilidad. La producción agrícola se disparó.</p><p>Pero generaron una <em>trampa paradójica</em>: más producción → más población → más demanda de tierra → más deforestación → suelos más pobres. Cada solución técnica expandía la escala del problema siguiente. La población europea saltó de <strong>46 a 73 millones</strong> en dos siglos, devorando los bosques que quedaban.</p>`,
+     quote:'"Aunque aumentaron la producción, terminaron por ignorar los límites biológicos de los ecosistemas, provocando que la tierra se cansara por la explotación intensiva."',
+     narracion:'El arado de ruedas con vertedera y la rotación trienal de cultivos fueron las grandes innovaciones de los siglos once y doce. Permitieron romper suelos más duros y mantener parcialmente la fertilidad. La producción agrícola se disparó. Pero generaron una trampa paradójica: más producción, más población, más demanda de tierra, más deforestación, suelos más pobres. Cada solución técnica expandía la escala del problema siguiente. La población europea saltó de cuarenta y seis a setenta y tres millones en dos siglos, devorando los bosques que aún quedaban.',
+     audioPath:'audios/narracion_r2_arado.wav'},
+    {icon:'⛵',acc:'#c9a227',title:'La Carabela y el Astillero',
+     chap:'Sala II · Capítulo 8 · La Época de los Renacimientos',
+     body:`<p>Cada carabela consumía entre 200 y 400 árboles maduros. Los astilleros de Lisboa, Venecia y Amberes devoraban los bosques del norte de Europa a un ritmo sin precedentes. La demanda de madera para barcos, para las minas, para la metalurgia emergente, fue el principal motor de la deforestación renacentista.</p><p>El comercio oceánico no fue solo una historia de exploradores valientes: fue una historia de <em>extracción masiva de recursos naturales</em> que llevó a Europa a buscar nuevos territorios cuando sus propios ecosistemas colapsaron. La carabela es el símbolo perfecto del Renacimiento: <strong>belleza tecnológica construida sobre la ruina del bosque</strong>.</p>`,
+     quote:'"El Renacimiento no comenzó en el siglo XV con los pintores florentinos. Comenzó en el siglo XII, cuando la burguesía aprendió a ver la naturaleza como materia prima."',
+     narracion:'Cada carabela consumía entre doscientos y cuatrocientos árboles maduros. Los astilleros de Lisboa, Venecia y Amberes devoraban los bosques del norte de Europa a un ritmo sin precedentes. La demanda de madera para barcos, para las minas, para la metalurgia emergente, fue el principal motor de la deforestación renacentista. El comercio oceánico no fue solo una historia de exploradores valientes: fue una historia de extracción masiva de recursos naturales que llevó a Europa a buscar nuevos territorios cuando sus propios ecosistemas colapsaron. La carabela es el símbolo perfecto del Renacimiento: belleza tecnológica construida sobre la ruina del bosque.',
+     audioPath:'audios/narracion_r2_carabela.wav'},
+  ],
+  r3:[
+    {icon:'🌿',acc:'#d43a00',title:'El Ritmo Tropical Prehispánico',
+     chap:'Sala III · Capítulo 9 · La Conquista como Equivocación Ambiental',
+     body:`<p>Las civilizaciones prehispánicas habían desarrollado durante milenios un <em>diálogo sofisticado con el ecosistema tropical</em>. Las chinampas (jardines flotantes), los sistemas de terrazas en los Andes, la milpa (maíz-frijol-calabaza), eran tecnologías que imitaban los ciclos naturales de regeneración del suelo tropical.</p><p>No se trataba de "primitivismo": era una <strong>inteligencia ecológica acumulada durante siglos</strong>. Sabían que el suelo tropical, a diferencia del europeo, es frágil y necesita cubierta vegetal permanente. Sabían que la diversidad biológica era su mayor herramienta productiva.</p>`,
+     quote:'"La conquista de América, mirada desde el punto de vista ambiental, ha sido la mayor equivocación de la historia." — Augusto Ángel Maya',
+     narracion:'Las civilizaciones prehispánicas habían desarrollado durante milenios un diálogo sofisticado con el ecosistema tropical. Las chinampas, los sistemas de terrazas en los Andes, la milpa de maíz, frijol y calabaza, eran tecnologías que imitaban los ciclos naturales de regeneración del suelo tropical. No se trataba de primitivismo: era una inteligencia ecológica acumulada durante siglos. Sabían que el suelo tropical es frágil y necesita cubierta vegetal permanente. Sabían que la diversidad biológica era su mayor herramienta productiva.',
+     audioPath:'audios/narracion_r3_ritmo.wav'},
+    {icon:'⛏️',acc:'#d43a00',title:'La Ruptura del Ritmo Tropical',
+     chap:'Sala III · Capítulo 9 · La Conquista como Equivocación Ambiental',
+     body:`<p>Europa llegó a América <em>agotada ecológicamente</em>. Sus bosques talados, sus suelos exhaustos, sus ríos contaminados. Encontró en América el "pulmón económico" para el nacimiento del capitalismo global. Pero impuso mecánicamente su modelo extractivo sobre ecosistemas completamente diferentes.</p><p>La ganadería extensiva compacta y erosiona el suelo tropical frágil. Los monocultivos destruyen la biodiversidad que los mantenía. Las minas de plata y oro envenenan ríos y cuencas. <strong>El modelo que había colapsado Europa se trasladó a América sin ninguna adaptación</strong>. La conquista no fue solo política: fue la mayor catástrofe ecológica de la historia moderna.</p>`,
+     quote:'"Al agotar sus propios límites ecológicos, Europa se ve obligada a expandirse y encuentra en América el pulmón económico para el nacimiento del capitalismo global." — Ángel Maya',
+     narracion:'Europa llegó a América agotada ecológicamente. Sus bosques talados, sus suelos exhaustos, sus ríos contaminados. Encontró en América el pulmón económico para el nacimiento del capitalismo global. Pero impuso mecánicamente su modelo extractivo sobre ecosistemas completamente diferentes. La ganadería extensiva compacta y erosiona el suelo tropical frágil. Los monocultivos destruyen la biodiversidad que lo mantenía. Las minas de plata y oro envenenan ríos y cuencas. El modelo que había colapsado Europa se trasladó a América sin ninguna adaptación. La conquista no fue solo política: fue la mayor catástrofe ecológica de la historia moderna.',
+     audioPath:'audios/narracion_r3_ruptura.wav'},
+    {icon:'🌍',acc:'#d43a00',title:'El Espejo: Colombia Hoy',
+     chap:'Sala III · Capítulo 9 · Relevancia Contemporánea',
+     body:`<p>Los mismos patrones que Ángel Maya identifica en la Europa medieval y la conquista se reproducen en Colombia y América Latina hoy. La deforestación del Amazonas para ganadería extensiva <em>repite exactamente el error del siglo XIV europeo</em>: imponer un modelo extractivo sobre un ecosistema que tiene su propia lógica de regeneración.</p><p>La minería ilegal en el Chocó, la sobreexplotación de suelos agrícolas, el monocultivo de palma y caña: todo sigue la misma lógica burguesa de <strong>crecimiento infinito sobre base natural finita</strong>. El libro de Ángel Maya no es historia: es un espejo del presente.</p>`,
+     quote:'"Si no se cuidan los recursos naturales, existe el riesgo de cometer los mismos errores. La historia muestra que cuando se llega a ese punto, las crisis llegan sí o sí." — Ángel Maya',
+     narracion:'Los mismos patrones que Ángel Maya identifica en la Europa medieval y la conquista se reproducen en Colombia y América Latina hoy. La deforestación del Amazonas para ganadería extensiva repite exactamente el error del siglo catorce europeo: imponer un modelo extractivo sobre un ecosistema que tiene su propia lógica de regeneración. La minería ilegal en el Chocó, la sobreexplotación de suelos agrícolas, el monocultivo de palma y caña: todo sigue la misma lógica burguesa de crecimiento infinito sobre base natural finita. El libro de Ángel Maya no es historia: es un espejo del presente.',
+     audioPath:'audios/narracion_r3_espejo.wav'},
+  ]
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 3. SETUP THREE.JS
+// ══════════════════════════════════════════════════════════════════════════════
+const canvas=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(window.devicePixelRatio,2));
+R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
+R.outputEncoding=THREE.sRGBEncoding;
+R.physicallyCorrectLights=true;
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x071a0c,0.024);
+
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.05,150);
+camera.position.set(0,1.7,7);
+
+const controls=new THREE.PointerLockControls(camera,canvas);
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 4. AUDIO AMBIENTAL (Web Audio API)
+// ══════════════════════════════════════════════════════════════════════════════
+let aud=null;
+const rGains=[];
+function initAudio(){
+  if(aud)return;
+  aud=new(window.AudioContext||window.webkitAudioContext)();
+  const master=aud.createGain();master.gain.value=0.07;master.connect(aud.destination);
+  // Sala 1: drone oscuro medieval (40Hz+80Hz sawtooth filtrado)
+  [[40,.1],[80,.06],[120,.03]].forEach(([f,g])=>{
+    const o=aud.createOscillator(),gn=aud.createGain(),fl=aud.createBiquadFilter();
+    fl.type='lowpass';fl.frequency.value=220;o.type='sawtooth';o.frequency.value=f;
+    gn.gain.value=g;o.connect(fl);fl.connect(gn);gn.connect(master);o.start();
+    if(f===40)rGains[0]=gn;
+  });
+  // Sala 2: tono renacentista (220Hz triangle — lútil/clavecín)
+  const o2=aud.createOscillator(),g2=aud.createGain();
+  o2.type='triangle';o2.frequency.value=220;g2.gain.value=0;
+  o2.connect(g2);g2.connect(master);o2.start();rGains[1]=g2;
+  // Sala 3: disonancia tensa (55Hz + 58Hz — batido inquietante)
+  const o3a=aud.createOscillator(),o3b=aud.createOscillator(),g3=aud.createGain();
+  o3a.type='sawtooth';o3b.type='sawtooth';
+  o3a.frequency.value=55;o3b.frequency.value=58.27;g3.gain.value=0;
+  o3a.connect(g3);o3b.connect(g3);g3.connect(master);o3a.start();o3b.start();rGains[2]=g3;
+}
+let lastAudRoom=-1;
+function setRoomAudio(r){
+  if(!aud||r===lastAudRoom)return;lastAudRoom=r;
+  rGains.forEach((g,i)=>{if(g)g.gain.linearRampToValueAtTime(i===r?0.09:0,aud.currentTime+1.8);});
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 5. FUNCIONES PARA PINTAR MURALES (canvas → CanvasTexture)
+// ══════════════════════════════════════════════════════════════════════════════
+function wt(ctx,text,cx,y,maxW,lh){
+  const words=text.split(' ');let line='',cy=y;
+  for(const w of words){const t=line+w+' ';if(ctx.measureText(t).width>maxW&&line){ctx.fillText(line.trim(),cx,cy);line=w+' ';cy+=lh;}else line=t;}
+  if(line.trim())ctx.fillText(line.trim(),cx,cy);
+}
+
+function muralPeste(){
+  const c=document.createElement('canvas');c.width=768;c.height=1024;
+  const x=c.getContext('2d');
+  // Fondo
+  const g=x.createLinearGradient(0,0,0,1024);g.addColorStop(0,'#1a0808');g.addColorStop(1,'#080303');
+  x.fillStyle=g;x.fillRect(0,0,768,1024);
+  // Borde gótico
+  x.strokeStyle='#5cbf82';x.lineWidth=6;x.strokeRect(14,14,740,996);
+  x.strokeStyle='rgba(92,191,130,.2)';x.lineWidth=1;x.strokeRect(22,22,724,980);
+  // Título
+  x.fillStyle='#5cbf82';x.font='bold 28px Georgia';x.textAlign='center';
+  x.fillText('LA GRAN PESTILENCIA',384,70);
+  x.fillStyle='#6a5040';x.font='italic 19px Georgia';
+  x.fillText('1347 — 1353 d.C.',384,98);
+  x.fillStyle='rgba(92,191,130,.4)';x.fillRect(80,112,608,1);
+  // Figura del médico de la peste (silueta)
+  x.fillStyle='#111';
+  // Cuerpo/capa
+  x.beginPath();x.moveTo(250,180);x.lineTo(520,180);x.lineTo(500,480);x.lineTo(270,480);x.closePath();x.fill();
+  // Cabeza
+  x.beginPath();x.ellipse(384,165,42,36,0,0,Math.PI*2);x.fillStyle='#1a1208';x.fill();
+  // Pico (máscara)
+  x.beginPath();x.moveTo(355,175);x.lineTo(413,175);x.lineTo(384,230);x.closePath();x.fillStyle='#2a200c';x.fill();
+  // Sombrero
+  x.fillStyle='#0a0a0a';x.fillRect(340,118,88,14);
+  x.beginPath();x.moveTo(356,100);x.lineTo(412,100);x.lineTo(420,118);x.lineTo(348,118);x.closePath();x.fill();
+  // Varita
+  x.strokeStyle='#3a2a10';x.lineWidth=5;x.beginPath();x.moveTo(512,200);x.lineTo(540,470);x.stroke();
+  // Cruz roja sobre el cuerpo
+  x.strokeStyle='rgba(180,30,30,.5)';x.lineWidth=4;
+  x.beginPath();x.moveTo(384,260);x.lineTo(384,380);x.moveTo(320,320);x.lineTo(448,320);x.stroke();
+  // Calaveras en el suelo
+  [[180,540],[300,560],[420,545],[550,555],[670,540]].forEach(([sx,sy])=>{
+    x.beginPath();x.ellipse(sx,sy,24,20,0,0,Math.PI*2);x.fillStyle='#2a2018';x.fill();
+    x.fillStyle='#151008';x.fillRect(sx-8,sy+6,6,10);x.fillRect(sx+2,sy+6,6,10);
+  });
+  // Estadística de muerte
+  x.fillStyle='#8a1a1a';x.font='bold 56px Georgia';x.textAlign='center';
+  x.fillText('1/3 — 1/2',384,670);
+  x.fillStyle='#8a8070';x.font='italic 22px Georgia';
+  x.fillText('de la población europea pereció',384,706);
+  x.fillText('en menos de seis años',384,732);
+  // Línea
+  x.fillStyle='rgba(92,191,130,.3)';x.fillRect(80,755,608,1);
+  // Texto explicativo
+  x.fillStyle='#5a5040';x.font='18px Georgia';
+  wt(x,'El deterioro ambiental creó las condiciones: hambruna por suelos agotados → desnutrición → colapso inmunológico → pandemia.',384,785,660,24);
+  x.fillStyle='rgba(92,191,130,.5)';x.font='italic 16px Georgia';
+  x.fillText('— Ángel Maya, Capítulo 7',384,870);
+  return new THREE.CanvasTexture(c);
+}
+
+function muralVentana(){ return loader.load('imagenes/s2_mural_deforest.jpg'); }
+
+function muralQuote(){ return loader.load('imagenes/s3_mural_quote.jpg'); }
+
+function panelTex(icon,title,teaser,acc){
+  const c=document.createElement('canvas');c.width=512;c.height=700;
+  const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,700);g.addColorStop(0,'#060e0a');g.addColorStop(1,'#030606');
+  x.fillStyle=g;x.fillRect(0,0,512,700);
+  x.strokeStyle=acc;x.lineWidth=5;x.strokeRect(12,12,488,676);
+  x.strokeStyle=acc+'30';x.lineWidth=1;x.strokeRect(20,20,472,660);
+  x.fillStyle=acc;x.fillRect(60,68,392,1.5);
+  x.font='90px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(icon,256,190);
+  x.fillStyle=acc+'40';x.fillRect(60,258,392,1);
+  x.fillStyle='#f4e8c1';x.font='bold 33px Georgia';x.textBaseline='top';x.textAlign='center';
+  wt(x,title,256,280,430,40);
+  x.fillStyle=acc+'99';x.font='italic 19px Georgia';
+  wt(x,teaser,256,415,430,26);
+  x.fillStyle='#3a3828';x.font='15px monospace';
+  x.fillText('─  CLIC PARA LEER  ─',256,648);
+  return new THREE.CanvasTexture(c);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 6. MATERIALES REUTILIZABLES (con texturas IA)
+// ══════════════════════════════════════════════════════════════════════════════
+function stoneM(col,r){return new THREE.MeshStandardMaterial({color:col,roughness:r||.95,metalness:.0});}
+const loader=new THREE.TextureLoader();
+function texM(path,rx,ry,r,m){
+  const t=loader.load('imagenes/'+path);
+  if(rx){
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    t.repeat.set(rx,ry||rx);
+  }
+  return new THREE.MeshStandardMaterial({map:t,roughness:r!==undefined?r:.9,metalness:m||0});
+}
+const M={
+  // Sala 1 · Medioevo
+  r1wall:texM('s1_wall_stone_mossy_1k.jpg',2,2,.95),
+  r1floor:texM('s1_floor_cobble_wet_1k.jpg',4,4,.9),
+  // Sala 2 · Renacimiento
+  r2wall:texM('s2_wall_marble_1k.jpg',2,2,.85),
+  r2floor:texM('s2_floor_tile_1k.jpg',4,4,.88),
+  // Sala 3 · Conquista (split)
+  r3wL:texM('s3_wall_adobe_1k.jpg',2,2,.95),
+  r3wR:texM('s3_wall_scorched_1k.jpg',2,2,.95),
+  r3fL:texM('s3_ground_jungle_1k.jpg',4,4,.88),
+  r3fR:texM('s3_ground_dusty_1k.jpg',4,4,.88),
+  // Corredores y techo
+  corr:texM('shared_stone_dark_1k.jpg',2,2,.95),
+  ceil:texM('shared_roof_wood_1k.jpg',4,4,.9),
+  // Props
+  wood:texM('s2_wood_noble_512.jpg',1,1,.85),
+  darkWood:texM('s1_wood_beam_dark_1k.jpg',1,1,.9),
+  stone:texM('s1_stone_blocks_512.jpg',1,1,.95),
+  dkstone:texM('shared_stone_dark_1k.jpg',1,1,.95),
+  bone:texM('s1_bone_old_512.jpg',1,1,.7),
+  sail:new THREE.MeshStandardMaterial({map:loader.load('imagenes/s2_sail_fabric_512.jpg'),side:THREE.DoubleSide,roughness:.8}),
+  terracotta:texM('s3_terracotta_block_512.jpg',1,1,.85),
+  gold:new THREE.MeshStandardMaterial({map:loader.load('imagenes/s2_gold_brass_512.jpg'),metalness:.6,roughness:.4}),
+  green:stoneM(0x285a28,.8),red:stoneM(0x8a1010,.9),
+  grey:stoneM(0x6a6050,.95),white:stoneM(0xe8e0d0,.7),
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 7. HELPERS DE GEOMETRÍA
+// ══════════════════════════════════════════════════════════════════════════════
+let targetGroup=null; // when set, add() redirects to this group instead of scene
+function add(obj){(targetGroup||scene).add(obj);return obj;}
+function mk(geo,mat){const m=new THREE.Mesh(geo,mat);m.receiveShadow=m.castShadow=true;return m;}
+
+// Room-3 toggle state (populated during scene build below)
+let r3I=null,r3C=null,r3State='ANTES',cattleGroups=[],r3Toggling=false;
+function box(w,h,d,mat){return mk(new THREE.BoxGeometry(w,h,d),mat);}
+function cyl(rt,rb,h,s,mat){return mk(new THREE.CylinderGeometry(rt,rb,h,s||12),mat);}
+function cone(r,h,s,mat){return mk(new THREE.ConeGeometry(r,h,s||12),mat);}
+function sph(r,mat){return mk(new THREE.SphereGeometry(r,16,16),mat);}
+function placed(mesh,x,y,z,ry){mesh.position.set(x,y,z);if(ry!==undefined)mesh.rotation.y=ry;add(mesh);return mesh;}
+function grp(){const g=new THREE.Group();add(g);return g;}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 8. CONSTRUCTORES DE PROPS
+// ══════════════════════════════════════════════════════════════════════════════
+
+// Árbol muerto (más reconocible)
+function makeDeadTree(x,z){
+  const g=grp();g.position.set(x,0,z);
+  // Tronco torcido usando curva
+  const curve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,0,0),
+    new THREE.Vector3(.1,.8,.05),
+    new THREE.Vector3(-.05,1.6,-.1),
+    new THREE.Vector3(.15,2.4,.08)
+  ]);
+  const trunkGeo=new THREE.TubeGeometry(curve,12,.14,8,false);
+  const trunk=mk(trunkGeo,M.darkWood);g.add(trunk);
+  // Ramas usando curvas también
+  const branches=[
+    {pts:[new THREE.Vector3(.15,2.4,.08),new THREE.Vector3(.5,2.8,.2),new THREE.Vector3(.8,2.6,.1)],r:.04},
+    {pts:[new THREE.Vector3(-.05,1.6,-.1),new THREE.Vector3(-.5,1.9,-.3),new THREE.Vector3(-.7,1.7,-.2)],r:.03},
+    {pts:[new THREE.Vector3(.1,.8,.05),new THREE.Vector3(.4,1.1,.3),new THREE.Vector3(.6,.9,.35)],r:.025},
+    {pts:[new THREE.Vector3(.08,1.2,-.05),new THREE.Vector3(.1,1.5,-.4),new THREE.Vector3(-.1,1.4,-.5)],r:.03}
+  ];
+  branches.forEach(b=>{
+    const bCurve=new THREE.CatmullRomCurve3(b.pts);
+    const bGeo=new THREE.TubeGeometry(bCurve,8,b.r,6,false);
+    const branch=mk(bGeo,M.darkWood);g.add(branch);
+  });
+  return g;
+}
+
+// Árbol vivo (tropical) - más reconocible
+function makeLiveTree(x,z,h,col){
+  const g=grp();g.position.set(x,0,z);
+  const treeH=h||2.5;
+  const trunk=cyl(.1,.14,treeH,8,M.darkWood);trunk.position.y=treeH/2;g.add(trunk);
+  // Raíces aéreas visibles
+  [[-.2,treeH*.3,.1],[.15,treeH*.25,-.12],[-.08,treeH*.35,-.08]].forEach(([rx,ry,rz])=>{
+    const rootCurve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,ry,0),
+      new THREE.Vector3(rx*.5,ry*.6,rz*.5),
+      new THREE.Vector3(rx,0,rz)
+    ]);
+    const rootGeo=new THREE.TubeGeometry(rootCurve,6,.025,4,false);
+    const root=mk(rootGeo,M.darkWood);g.add(root);
+  });
+  const foliageMat=stoneM(col||0x2a6a2a,.9);
+  // Copa del árbol con varias esferas de diferentes tamaños
+  [[0,treeH,0,.9],[.5,treeH-.5,.3,.7],[-.45,treeH-.45,-.25,.65],
+   [.25,treeH+.15,-.15,.55],[-.2,treeH-.2,.35,.5],[.4,treeH-.3,-.2,.45]].forEach(([fx,fy,fz,r])=>{
+    const f=mk(new THREE.SphereGeometry(r,10,10),foliageMat);f.position.set(fx,fy,fz);g.add(f);
+  });
+  return g;
+}
+
+// Ciudad medieval (diorama monumental sobre pedestal alto)
+function makeMedievalTown(){
+  const g=grp();g.position.set(0,0,0);
+  // Pedestal alto monumental para ver desde el suelo
+  const ped=mk(new THREE.CylinderGeometry(4.5,4.8,1.0,24),M.dkstone);ped.position.y=.5;g.add(ped);
+  const pedMid=mk(new THREE.CylinderGeometry(4.2,4.5,.15,24),M.stone);pedMid.position.y=1.075;g.add(pedMid);
+  // Base del diorama
+  const base=mk(new THREE.CylinderGeometry(4.0,4.0,.1,24),M.stone);base.position.y=1.2;g.add(base);
+  const S=1.4; // escala global del diorama
+  const terracotta=stoneM(0x8a4030,.9);
+  const dkterracotta=stoneM(0x6a3020,.9);
+  // Muralla circular (8 segmentos)
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2;
+    const wall=box(.28*S,.98*S,1.54*S,M.stone);
+    wall.position.set(Math.cos(a)*2.2*S,(.75+.35)*S,Math.sin(a)*2.2*S);
+    wall.rotation.y=-a;g.add(wall);
+  }
+  // Torres (4) con tejas terracota
+  for(let i=0;i<4;i++){
+    const a=i/4*Math.PI*2+Math.PI/4;
+    const twr=cyl(.31*S,.35*S,1.33*S,10,M.stone);twr.position.set(Math.cos(a)*2.15*S,(1.3+.35)*S,Math.sin(a)*2.15*S);g.add(twr);
+    const cap=cone(.39*S,.56*S,8,terracotta);cap.position.set(Math.cos(a)*2.15*S,(1.85+.35)*S,Math.sin(a)*2.15*S);g.add(cap);
+  }
+  // Catedral central
+  const nav=box(.98*S,1.68*S,.98*S,M.dkstone);nav.position.set(0,(1.0+.35)*S,0);g.add(nav);
+  const techo=cone(.77*S,.98*S,4,terracotta);techo.position.set(0,(1.65+.35)*S,0);techo.rotation.y=Math.PI/4;g.add(techo);
+  const torre=box(.31*S,2.8*S,.31*S,M.stone);torre.position.set(-.45*S,(1.35+.35)*S,.15*S);g.add(torre);
+  const torreTop=cone(.22*S,.56*S,4,terracotta);torreTop.position.set(-.45*S,(2.4+.35)*S,.15*S);torreTop.rotation.y=Math.PI/4;g.add(torreTop);
+  // Casas pequeñas con tejas de color
+  [[-1,-.8],[.8,-.7],[-.7,.9],[1.1,.5],[-.3,-1.3]].forEach(([hx,hz])=>{
+    const house=box(.56*S,.56*S,.56*S,M.stone);house.position.set(hx*S,(0.65+.35)*S,hz*S);g.add(house);
+    const hRoof=cone(.45*S,.39*S,4,dkterracotta);hRoof.position.set(hx*S,(.88+.35)*S,hz*S);hRoof.rotation.y=Math.PI/4;g.add(hRoof);
+  });
+  // Cráneo simbólico separado y visible sobre pedestal pequeño en el centro
+  const skullPed=cyl(.18*S,.18*S,.25*S,8,M.stone);skullPed.position.set(0,(1.8+.35)*S,0);g.add(skullPed);
+  const skull=sph(.25*S,M.bone);skull.position.set(0,(2.3+.35)*S,0);g.add(skull);
+  const eye1=box(.07*S,.055*S,.07*S,M.dkstone);eye1.position.set(-.1*S,.04*S,.18*S);skull.add(eye1);
+  const eye2=box(.07*S,.055*S,.07*S,M.dkstone);eye2.position.set(.1*S,.04*S,.18*S);skull.add(eye2);
+  // Antorchas amarillas dentro del diorama (4 puntos cardinales)
+  [[2.2,0],[0,2.2],[-2.2,0],[0,-2.2]].forEach(([tx,tz])=>{
+    const torchBase=cyl(.04*S,.04*S,.15*S,6,M.darkWood);torchBase.position.set(tx*S,1.35,tz*S);g.add(torchBase);
+    const flame=mk(new THREE.SphereGeometry(.035*S,6,6),new THREE.MeshBasicMaterial({color:0xffaa22}));
+    flame.position.set(tx*S,1.52,tz*S);g.add(flame);
+  });
+  return g;
+}
+
+// Carabela (tamaño de sala — sala 2 centerpiece)
+function makeCaravel(){
+  const g=grp();g.position.set(0,0,-28);
+  // Casco
+  const hull=box(2,0.7,6,M.darkWood);hull.position.y=.35;g.add(hull);
+  const prow=box(1.4,.5,1.2,M.darkWood);prow.position.set(0,.35,-3.3);prow.rotation.x=.25;g.add(prow);
+  const stern=box(1.8,.9,0.8,M.darkWood);stern.position.set(0,.65,3);g.add(stern);
+  // Cubierta
+  const deck=box(1.9,.12,5.6,M.wood);deck.position.y=.78;g.add(deck);
+  // Mástiles
+  [[0,4.2,-0.5],[0,3.2,1.8],[0,2.4,2.9]].forEach(([mx,mh,mz])=>{
+    const mast=cyl(.055,.065,mh,8,M.darkWood);mast.position.set(mx,mh/2+.85,mz);g.add(mast);
+    // Verga
+    const yard=box(mh*.55,.06,.06,M.darkWood);yard.position.set(0,mh*.42+.85,mz);g.add(yard);
+    // Vela
+    const sail=mk(new THREE.PlaneGeometry(mh*.5,mh*.4),M.sail);
+    sail.position.set(0,mh*.22+.85,mz);sail.rotation.y=Math.PI/2;g.add(sail);
+  });
+  // Banderas (planos de color en el tope)
+  const flag=mk(new THREE.PlaneGeometry(.4,.3),new THREE.MeshBasicMaterial({color:0xaa2020,side:THREE.DoubleSide}));
+  flag.position.set(0,4.7,-.5);flag.rotation.y=.5;g.add(flag);
+  return g;
+}
+
+// Astrolabio (más grande y detallado)
+function makeAstrolabe(x,z){
+  const g=grp();g.position.set(x,1.4,z);g.rotation.x=-.35;g.rotation.z=.2;
+  const mat=M.gold;
+  g.scale.set(1.3,1.3,1.3);
+  // Anillos concéntricos más definidos
+  [1,.72,.45].forEach((r,i)=>{
+    const ring=mk(new THREE.TorusGeometry(r,.04,10,36),mat);ring.rotation.x=Math.PI/2;g.add(ring);
+    if(i>0){const inner=mk(new THREE.TorusGeometry(r,.03,10,28),mat);inner.rotation.x=Math.PI/2-i*.4;g.add(inner);}
+  });
+  // Puntero
+  const ptr=box(.05,.05,1.1,mat);ptr.rotation.z=Math.PI/2;g.add(ptr);
+  // Marcas graduadas en el anillo exterior
+  for(let i=0;i<24;i++){
+    const a=i*Math.PI/12;
+    const tick=box(.02,.006,.006,mat);
+    tick.position.set(Math.cos(a)*1.0,Math.sin(a)*1.0,0);g.add(tick);
+  }
+  // Soporte
+  const stand=cyl(.05,.07,1.0,10,M.darkWood);stand.position.y=-1.1;g.rotation.x=0;g.add(stand);
+  const base=cyl(.38,.42,.12,14,M.dkstone);base.position.y=-1.7;g.add(base);
+  g.rotation.x=-.3;
+  return g;
+}
+
+// Globo terrestre (más grande y detallado)
+function makeGlobe(x,z){
+  const g=grp();g.position.set(x,0,z);
+  g.scale.set(1.3,1.3,1.3);
+  const globeMat=new THREE.MeshStandardMaterial({color:0x2a5a7a,roughness:.6,metalness:.1});
+  const globe=sph(.55,globeMat);globe.position.y=1.6;g.add(globe);
+  // Continentes estilizados (esferas planas de color verde)
+  const landMat=new THREE.MeshStandardMaterial({color:0x3a8a5a,roughness:.8,metalness:0});
+  [[.3,1.9,.2],[.1,1.75,.4],[-.2,1.65,.3],[.4,1.5,.1],[-.1,1.4,.45]].forEach(([lx,ly,lz])=>{
+    const land=sph(.12,landMat);land.position.set(lx,ly,lz);land.scale.set(1.2,.6,.8);globe.add(land);
+  });
+  // Meridianos
+  [0,Math.PI/3,2*Math.PI/3].forEach(a=>{
+    const ring=mk(new THREE.TorusGeometry(.56,.015,8,28),M.gold);
+    ring.rotation.y=a;ring.position.y=1.6;g.add(ring);
+  });
+  const eq=mk(new THREE.TorusGeometry(.56,.015,8,28),M.gold);eq.position.y=1.6;eq.rotation.x=Math.PI/2;g.add(eq);
+  // Ecuador decorativo
+  const eqBand=cyl(.57,.57,.015,28,M.gold);eqBand.position.y=1.6;g.add(eqBand);
+  // Soporte más robusto
+  const stand=cyl(.04,.05,1.3,10,M.darkWood);stand.position.y=.65;g.add(stand);
+  const base=cyl(.3,.35,.1,14,M.dkstone);base.position.y=.05;g.add(base);
+  const base2=cyl(.22,.25,.08,14,M.dkstone);base2.position.y=.15;g.add(base2);
+  const ring2=mk(new THREE.TorusGeometry(.62,.03,8,28),M.dkstone);ring2.rotation.x=Math.PI/6;ring2.position.y=1.6;g.add(ring2);
+  return g;
+}
+
+// Libros apilados
+function makeBooks(x,y,z){
+  const g=grp();g.position.set(x,y,z);
+  const cols=[0x4a3828,0x283848,0x3a4830,0x483028,0x382840];
+  cols.forEach((col,i)=>{
+    const b=box(0.28+Math.random()*.12,.08+Math.random()*.04,.38+Math.random()*.08,stoneM(col,.9));
+    b.position.set(Math.random()*.04-.02,i*.1+.04,Math.random()*.04-.02);
+    b.rotation.y=Math.random()*.3-.15;g.add(b);
+  });
+  return g;
+}
+
+// Pirámide escalonada prehispánica
+function makePyramid(x,z){
+  const g=grp();g.position.set(x,0,z);
+  [[3,.5],[2.1,.4],[1.3,.4],[.6,.5]].forEach(([s,h],i)=>{
+    const step=box(s,h,s,M.terracotta);
+    step.position.y=i*h+(h/2)+i*.02;g.add(step);
+  });
+  // Escaleras frente
+  for(let s=0;s<6;s++){
+    const st=box(.3,.08,.12,stoneM(0x904030,.9));
+    st.position.set(0,s*.08+.04,-1.5+s*.2);g.add(st);
+  }
+  return g;
+}
+
+// Planta de maíz (más grande y reconocible)
+function makeCorn(x,z){
+  const g=grp();g.position.set(x,0,z);
+  const stalkMat=M.green;
+  // Tallo principal más grueso y alto
+  const stalk=cyl(.06,.08,2.6,8,stalkMat);stalk.position.y=1.3;g.add(stalk);
+  // Nudos en el tallo
+  [.7,1.1,1.5,1.9,2.3].forEach(h=>{
+    const knot=cyl(.07,.07,.04,8,stalkMat);knot.position.y=h;g.add(knot);
+  });
+  // Mazorca (más grande y con textura de granos)
+  const earMat=stoneM(0xd4a030,.8);
+  const ear=cyl(.14,.16,.55,10,earMat);ear.position.set(.18,1.35,0);ear.rotation.z=.5;g.add(ear);
+  // Sedas del maíz (hilo amarillo)
+  const silkMat=new THREE.MeshStandardMaterial({color:0xf0d860,side:THREE.DoubleSide,roughness:.9});
+  for(let i=0;i<5;i++){
+    const silk=mk(new THREE.PlaneGeometry(.015,.25),silkMat);
+    silk.position.set(.42,1.55+i*.02,i*.02);silk.rotation.z=.8;silk.rotation.y=i*.4;g.add(silk);
+  }
+  // Hojas grandes y envolventes
+  const leafMat=new THREE.MeshStandardMaterial({color:0x2a7a2a,side:THREE.DoubleSide,roughness:.8});
+  const leafTips=[0x3a9a3a,0x2a8a2a,0x4aaa4a,0x358a2a,0x3a9a3a,0x2a7a2a];
+  [-.2,.3,.65,1.05,1.45,1.85,2.25].forEach((hy,i)=>{
+    const leafW=.15+.02*i;
+    const leafL=.6+.15*(i%3);
+    const leaf=mk(new THREE.PlaneGeometry(leafW,leafL),new THREE.MeshStandardMaterial({color:leafTips[i%leafTips.length],side:THREE.DoubleSide,roughness:.8}));
+    leaf.position.set(.1,hy+.4,0);leaf.rotation.z=i%2===0?.65:-.65;leaf.rotation.y=i*.7;
+    // Curva sutil en la hoja
+    leaf.geometry.translate(0,-leafL*.3,0);
+    g.add(leaf);
+  });
+  return g;
+}
+
+// Tótem prehispánico (más grande y detallado)
+function makeTotem(x,z){
+  const g=grp();g.position.set(x,0,z);
+  // Estela monolítica prehispánica (un solo bloque de piedra, no cilindros de colores)
+  const stoneMat=stoneM(0x8a6040,.9);
+  const darkStone=stoneM(0x5a4030,.9);
+  // Monolito principal alargado y delgado
+  const monolith=box(.38,.38,3.2,stoneMat);monolith.position.y=1.6;g.add(monolith);
+  // Tapa superior
+  const topBlock=box(.42,.1,.42,stoneMat);topBlock.position.y=3.25;g.add(topBlock);
+  // Incisiones geométricas: líneas horizontales (talladas)
+  const incisionMat=stoneM(0x3a2010,.95);
+  for(let i=0;i<6;i++){
+    const line=box(.32,.015,.42,incisionMat);line.position.set(0,.6+i*.45,0);g.add(line);
+  }
+  // Ojos rectangulares con pupilas cuadradas (estilo prehispánico)
+  const eyeMat=stoneM(0x1a1010);
+  [[-.1,.2],[.1,.2]].forEach(([ex,ey])=>{
+    const eyeRect=box(.08,.06,.04,stoneM(0xd4c8a0));eyeRect.position.set(ex,ey,.2);g.add(eyeRect);
+    const pupil=box(.04,.04,.02,eyeMat);pupil.position.set(ex,ey,.22);g.add(pupil);
+  });
+  // Cejas gruesas horizontales
+  const brow=box(.35,.04,.04,eyeMat);brow.position.set(0,.28,.2);g.add(brow);
+  // Nariz triangular prominente
+  const nose=cone(.06,.14,3,stoneMat);nose.position.set(0,.1,.22);nose.rotation.x=-.25;g.add(nose);
+  // Boca rectangular con dientes
+  const mouth=box(.14,.06,.04,stoneM(0x4a2010));mouth.position.set(0,-.12,.2);g.add(mouth);
+  for(let i=0;i<3;i++){
+    const tooth=box(.03,.03,.02,stoneM(0xd4c8a0));tooth.position.set(-.06+i*.06,-.1,.22);g.add(tooth);
+  }
+  // Patrón de zigzag en los laterales
+  [[-.2,1.2],[.2,1.2],[-.2,2.0],[.2,2.0]].forEach(([lx,ly])=>{
+    const zig=box(.04,.12,.04,incisionMat);zig.position.set(lx,ly,0);zig.rotation.z=.4;g.add(zig);
+  });
+  // Corona de plumas (penacho) - 5 planos verticales de colores
+  const featherColors=[0x2a7a2a,0x3a5aaa,0xb08820,0x8a2020,0x2a6a3a];
+  featherColors.forEach((fc,i)=>{
+    const feather=mk(new THREE.PlaneGeometry(.08,.45),new THREE.MeshStandardMaterial({color:fc,side:THREE.DoubleSide,roughness:.7}));
+    feather.position.set((i-2)*.1,3.55,0);feather.rotation.z=(i-2)*.15;g.add(feather);
+  });
+  // Base del monolito (piedra más oscura)
+  const baseBlock=box(.5,.15,.5,darkStone);baseBlock.position.y=.075;g.add(baseBlock);
+  return g;
+}
+
+// Ganado europeo (vaca mejorada y más grande)
+function makeCattle(x,z,ry){
+  const g=grp();g.position.set(x,0,z);if(ry)g.rotation.y=ry;
+  const cowMat=stoneM(0x8a7a5a,.9);
+  const darkCow=stoneM(0x6a5a3a,.9);
+  const hornMat=stoneM(0xd4c8a0,.6);
+  // Cuerpo principal (más voluminoso, forma de barril)
+  const body=mk(new THREE.CylinderGeometry(.35,.38,.9,10),cowMat);
+  body.rotation.z=Math.PI/2;body.position.y=.85;g.add(body);
+  // Grupa trasera redondeada
+  const rump=sph(.34,cowMat);rump.position.set(.35,.92,.0);g.add(rump);
+  // Pecho delantero
+  const chest=sph(.28,cowMat);chest.position.set(-.35,.85,.0);g.add(chest);
+  // Cabeza (más proporcionada)
+  const headGroup=new THREE.Group();headGroup.position.set(-.72,.95,0);
+  const head=mk(new THREE.BoxGeometry(.32,.32,.28),stoneM(0x7a6a4a,.9));
+  head.position.set(0,0,0);headGroup.add(head);
+  // Morro
+  const snout=mk(new THREE.BoxGeometry(.12,.1,.18),darkCow);
+  snout.position.set(-.18,-.06,0);headGroup.add(snout);
+  // Ojos
+  [[0,-.02,.15],[0,-.02,-.15]].forEach(([ey,ez,ez2])=>{
+    const eye=mk(new THREE.SphereGeometry(.025,6,6),new THREE.MeshStandardMaterial({color:0x111111,roughness:.2}));
+    eye.position.set(.05,.06,ez2);headGroup.add(eye);
+  });
+  // Orejas
+  [[.05,.1,.18],[.05,.1,-.18]].forEach(([ex,ey,ez])=>{
+    const ear=mk(new THREE.ConeGeometry(.06,.12,4),cowMat);
+    ear.position.set(ex,ey,ez);ear.rotation.z=-Math.PI/2.5;ear.rotation.x=ez>0?.4:-.4;headGroup.add(ear);
+  });
+  // Cuernos curvos
+  const hornCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(-.15,.12,.1),new THREE.Vector3(-.25,.22,.18)]);
+  const hornGeo=new THREE.TubeGeometry(hornCurve,8,.025,6,false);
+  const h1=mk(hornGeo,hornMat);h1.position.set(.05,.18,.14);headGroup.add(h1);
+  const hornCurve2=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(-.15,.12,-.1),new THREE.Vector3(-.25,.22,-.18)]);
+  const hornGeo2=new THREE.TubeGeometry(hornCurve2,8,.025,6,false);
+  const h2=mk(hornGeo2,hornMat);h2.position.set(.05,.18,-.14);headGroup.add(h2);
+  g.add(headGroup);
+  // Cuello
+  const neck=mk(new THREE.CylinderGeometry(.14,.18,.35,8),cowMat);
+  neck.position.set(-.48,.95,0);neck.rotation.z=Math.PI/3;g.add(neck);
+  // Patas (cilindros con pezuñas)
+  [-.2,.2].forEach(lx=>[-.22,.22].forEach(lz=>{
+    const leg=mk(new THREE.CylinderGeometry(.055,.045,.55,8),darkCow);
+    leg.position.set(lx,.32,lz);g.add(leg);
+    const hoof=mk(new THREE.CylinderGeometry(.05,.06,.08,8),stoneM(0x2a2010,.9));
+    hoof.position.set(lx,.04,lz);g.add(hoof);
+  }));
+  // Cola con curva
+  const tailCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(.5,.9,.0),new THREE.Vector3(.7,.7,.0),new THREE.Vector3(.75,.45,.05)]);
+  const tailGeo=new THREE.TubeGeometry(tailCurve,10,.02,6,false);
+  const tail=mk(tailGeo,cowMat);g.add(tail);
+  // Ubre
+  const udder=sph(.1,stoneM(0xe8d8c0,.7));udder.position.set(.15,.55,.0);udder.scale.set(.8,.5,1);g.add(udder);
+  return g;
+}
+
+// Cruz cristiana colonial (más grande y detallada)
+function makeCross(x,z){
+  const g=grp();g.position.set(x,0,z);
+  // Base sólida escalonada
+  const base1=box(.9,.15,.9,M.dkstone);base1.position.y=.075;g.add(base1);
+  const base2=box(.65,.2,.65,M.dkstone);base2.position.y=.2;g.add(base2);
+  const base3=box(.45,.15,.45,M.dkstone);base3.position.y=.375;g.add(base3);
+  // Viga vertical con nudo central
+  const vert=box(.22,3.4,.22,M.darkWood);vert.position.y=1.9;g.add(vert);
+  // Nudos decorativos
+  [[.95],[1.7],[2.5]].forEach(([hy])=>{
+    const knot=box(.28,.08,.28,M.darkWood);knot.position.y=hy;g.add(knot);
+  });
+  // Viga horizontal
+  const horiz=box(1.4,.22,.22,M.darkWood);horiz.position.y=2.45;g.add(horiz);
+  // Remates en los extremos (pequeñas bolas)
+  [[-.72,2.45],[.72,2.45],[0,3.7]].forEach(([hx,hy])=>{
+    const finial=sph(.08,stoneM(0x4a3a28,.8));finial.position.set(hx,hy,0);g.add(finial);
+  });
+  // INRI en la parte superior
+  const inri=box(.35,.12,.04,stoneM(0xd4c8a0));inri.position.set(0,3.25,0.13);g.add(inri);
+  // Cristo estilizado (silueta plana de bronce)
+  const christMat=new THREE.MeshStandardMaterial({color:0x8a7030,side:THREE.DoubleSide,roughness:.6,metalness:.4});
+  const christBody=mk(new THREE.PlaneGeometry(.12,.55),christMat);
+  christBody.position.set(0,2.2,.14);g.add(christBody);
+  const christHead=mk(new THREE.CircleGeometry(.04,8),christMat);
+  christHead.position.set(0,2.58,.14);g.add(christHead);
+  const christArms=mk(new THREE.PlaneGeometry(.45,.06),christMat);
+  christArms.position.set(0,2.45,.14);g.add(christArms);
+  return g;
+}
+
+// Balanza del colapso (Room 1 hotspot) — monumento de bronce legible
+function makeBalance(x,z){
+  const g=grp();g.position.set(x,0,z);
+  const bronze=stoneM(0x8a7030,.6);
+  const darkBronze=stoneM(0x5a4a28,.6);
+  const woodDark=M.darkWood;
+  // Base monumental
+  const base1=mk(new THREE.CylinderGeometry(.35,.4,.2,12),M.dkstone);base1.position.y=.1;g.add(base1);
+  const base2=mk(new THREE.CylinderGeometry(.28,.32,.15,10),M.stone);base2.position.y=.28;g.add(base2);
+  // Columna central sólida
+  const pillar=cyl(.08,.1,1.5,10,bronze);pillar.position.y=.95;g.add(pillar);
+  const ring1=cyl(.1,.1,.04,12,bronze);ring1.position.y=1.55;g.add(ring1);
+  const ring2=cyl(.09,.09,.035,12,bronze);ring2.position.y=.55;g.add(ring2);
+  // Fulcro
+  const fulcrum=sph(.07,bronze);fulcrum.position.y=1.65;g.add(fulcrum);
+  // Brazo grueso inclinado (población pesa más)
+  const beam=box(2.6,.09,.09,woodDark);beam.position.y=1.65;beam.rotation.z=-.25;g.add(beam);
+  // Puntero central
+  const needle=box(.03,.2,.03,darkBronze);needle.position.set(0,1.72,0);needle.rotation.z=.1;g.add(needle);
+  // Cadenas con eslabones visibles
+  [-.95,.95].forEach(bx=>{
+    // 3 eslabones visibles
+    for(let e=0;e<3;e++){
+      const link=mk(new THREE.TorusGeometry(.03,.008,6,10),bronze);
+      link.position.set(bx,1.5-e*.07,0);link.rotation.y=(e%2)*Math.PI/2;g.add(link);
+    }
+    // Plato de bronce
+    const plate=cyl(.28,.28,.05,14,bronze);plate.position.set(bx*1.06,1.2+bx*.22,0);g.add(plate);
+    const plateRim=mk(new THREE.TorusGeometry(.28,.012,8,20),darkBronze);
+    plateRim.position.set(bx*1.06,1.25+bx*.22,0);plateRim.rotation.x=Math.PI/2;g.add(plateRim);
+  });
+  // Lado izquierdo: figuras humanas miniatura (cuerpo+cabeza, no esferas)
+  const peopleMat=stoneM(0x8a3020,.9);
+  [[0,0,0],[.12,.08,.1],[-.1,.06,-.08],[.05,.12,.15]].forEach(([px,py,pz])=>{
+    const body=cyl(.04,.05,.12,6,peopleMat);body.position.set(-.95+px,1.32+py,pz);g.add(body);
+    const head=sph(.035,peopleMat);head.position.set(-.95+px,1.48+py,pz);g.add(head);
+    // brazos levantados en la primera figura
+    if(px===0){
+      const armL=box(.015,.06,.015,peopleMat);armL.position.set(-.95-.06,1.42,pz);armL.rotation.z=.8;g.add(armL);
+      const armR=box(.015,.06,.015,peopleMat);armR.position.set(-.95+.06,1.42,pz);armR.rotation.z=-.8;g.add(armR);
+    }
+  });
+  // Lado derecho: árbol con tronco, ramas y follaje verde
+  const trunk=cyl(.04,.06,.35,8,M.darkWood);trunk.position.set(.95,1.45,0);g.add(trunk);
+  const branchL=cyl(.015,.02,.2,6,M.darkWood);branchL.position.set(.88,1.55,0);branchL.rotation.z=.6;g.add(branchL);
+  const branchR=cyl(.015,.02,.18,6,M.darkWood);branchR.position.set(1.02,1.52,0);branchR.rotation.z=-.6;g.add(branchR);
+  const foliage1=sph(.12,stoneM(0x2a7a2a,.9));foliage1.position.set(.88,1.7,0);g.add(foliage1);
+  const foliage2=sph(.1,stoneM(0x358a2a,.9));foliage2.position.set(1.02,1.65,.08);g.add(foliage2);
+  const foliage3=sph(.08,stoneM(0x3a9a3a,.9));foliage3.position.set(.95,1.75,-.05);g.add(foliage3);
+  return g;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 8b. OBJETOS REPRESENTATIVOS PARA HOTSPOTS INTERACTIVOS
+// ══════════════════════════════════════════════════════════════════════════════
+
+// 1. Columna rota (Sala 1 - Máquina que se rompió)
+function makeBrokenColumn(){
+  const g=new THREE.Group();
+  // Base ornamentada
+  const baseBot=cyl(.28,.32,.12,12,M.stone);baseBot.position.y=.06;g.add(baseBot);
+  const baseMid=cyl(.24,.28,.18,10,M.stone);baseMid.position.y=.2;g.add(baseMid);
+  const baseTop=cyl(.26,.24,.1,12,M.stone);baseTop.position.y=.34;g.add(baseTop);
+  // Fuste principal roto
+  const shaft=cyl(.15,.17,.7,10,M.stone);shaft.position.set(.08,.72,.05);shaft.rotation.z=.2;shaft.rotation.x=.08;g.add(shaft);
+  // Trozo superior colgante
+  const topPiece=cyl(.13,.14,.4,10,M.stone);topPiece.position.set(-.05,1.15,-.08);topPiece.rotation.z=-.35;g.add(topPiece);
+  // Capital roto
+  const capLeft=box(.18,.12,.18,M.stone);capLeft.position.set(.15,1.35,.05);capLeft.rotation.z=.3;g.add(capLeft);
+  const capRight=box(.12,.08,.12,M.stone);capRight.position.set(-.12,1.25,-.1);capRight.rotation.z=-.25;g.add(capRight);
+  // Parte caída en el suelo
+  const fallen=cyl(.13,.15,.5,10,M.stone);fallen.position.set(.45,.25,.55);fallen.rotation.z=1.2;fallen.rotation.y=.5;g.add(fallen);
+  const fallenChip=box(.1,.08,.12,M.stone);fallenChip.position.set(.3,.06,.4);fallenChip.rotation.y=.8;g.add(fallenChip);
+  // Grietas decorativas
+  const crack1=box(.025,.45,.015,stoneM(0x0a0a08,.98));crack1.position.set(-.12,.65,.16);crack1.rotation.z=.15;g.add(crack1);
+  const crack2=box(.02,.3,.015,stoneM(0x0a0a08,.98));crack2.position.set(.18,.55,-.14);crack2.rotation.z=-.1;g.add(crack2);
+  // Musgo
+  const moss1=mk(new THREE.SphereGeometry(.08,6,6),stoneM(0x2a5a2a,.9));moss1.position.set(-.2,.1,.18);moss1.scale.y=.5;g.add(moss1);
+  const moss2=mk(new THREE.SphereGeometry(.06,6,6),stoneM(0x1a4a1a,.9));moss2.position.set(.35,.08,-.15);moss2.scale.y=.5;g.add(moss2);
+  return g;
+}
+
+// 2. Brote entre ruinas (Sala 1 - Bosque que regresó) - más grande y reconocible
+function makeSapling(){
+  const g=new THREE.Group();
+  // Piedras alrededor con variedad (más grandes)
+  [[-.35,.04,.15,.09],[.28,.03,-.22,.08],[-.16,.02,.35,.1],[.4,.05,.08,.07],[-.07,.03,-.28,.08],[.22,.04,.25,.06]].forEach(([px,py,pz,r])=>{
+    const rock=sph(r,stoneM(0x4a4a40,.95));
+    rock.position.set(px,py,pz);rock.scale.y=.5+.3*Math.random();g.add(rock);
+  });
+  // Tallo principal más grueso y alto
+  const stalk=cyl(.035,.045,.7,10,M.green);stalk.position.y=.38;stalk.rotation.z=.05;g.add(stalk);
+  const stalk2=cyl(.028,.038,.5,10,M.green);stalk2.position.set(.05,.8,.03);stalk2.rotation.z=-.1;g.add(stalk2);
+  const stalk3=cyl(.022,.028,.35,8,M.green);stalk3.position.set(.08,1.1,.04);stalk3.rotation.z=.05;g.add(stalk3);
+  // Ramas con ángulos naturales
+  const branch1=cyl(.015,.02,.28,8,M.green);branch1.position.set(.08,.65,.08);branch1.rotation.z=.5;branch1.rotation.y=.3;g.add(branch1);
+  const branch2=cyl(.012,.018,.22,8,M.green);branch2.position.set(-.06,.78,-.06);branch2.rotation.z=-.6;branch2.rotation.y=-.4;g.add(branch2);
+  const branch3=cyl(.01,.014,.18,6,M.green);branch3.position.set(.1,.95,.04);branch3.rotation.z=.4;branch3.rotation.y=.8;g.add(branch3);
+  // Hojas variadas y más grandes
+  const leafColors=[0x2a7a2a,0x358a2a,0x3a9a3a,0x2a6a2a,0x3a8a3a,0x4aaa4a,0x2a8a2a,0x3a9a3a];
+  [[.12,.68,.1,0],[.1,.85,-.08,1],[-.1,.58,-.07,2],[.07,1.05,.05,3],[-.08,.88,.1,4],[.14,.52,-.05,5],[-.04,1.15,.06,6],[.1,.92,-.1,7]].forEach(([lx,ly,lz,ci])=>{
+    const s=.12+.04*(ci%3);
+    const leafMat=new THREE.MeshStandardMaterial({color:leafColors[ci],side:THREE.DoubleSide,roughness:.8,transparent:true,opacity:.9});
+    const leaf=mk(new THREE.SphereGeometry(s,8,8),leafMat);
+    leaf.position.set(lx,ly,lz);leaf.scale.set(1.4,.45,1.1);g.add(leaf);
+  });
+  // Brote nuevo en la cima (destello de vida)
+  const bud=sph(.04,new THREE.MeshStandardMaterial({color:0x6ade6a,side:THREE.DoubleSide,roughness:.7}));
+  bud.position.set(.09,1.28,.05);bud.scale.set(1,.6,1);g.add(bud);
+  // Raíces visibles más gruesas
+  const root1=cyl(.012,.018,.28,8,stoneM(0x3a3020,.9));root1.position.set(-.07,.05,.1);root1.rotation.z=.8;root1.rotation.x=.3;g.add(root1);
+  const root2=cyl(.01,.015,.24,8,stoneM(0x3a3020,.9));root2.position.set(.1,.04,-.08);root2.rotation.z=-.7;root2.rotation.y=.5;g.add(root2);
+  const root3=cyl(.008,.012,.2,6,stoneM(0x3a3020,.9));root3.position.set(.02,.03,.15);root3.rotation.z=.5;root3.rotation.x=.6;g.add(root3);
+  return g;
+}
+
+// 3. Máscara de médico de la peste (Sala 1 - Peste Negra) - escala 2.2x con pico inconfundible
+function makePlagueMask(){
+  const g=new THREE.Group();
+  g.scale.set(2.2,2.2,2.2);
+  const darkLeather=stoneM(0x1a1410,.85);
+  const beakMat=stoneM(0x2a2010,.85);
+  // Cabeza ovalada (más larga que ancha)
+  const head=mk(new THREE.SphereGeometry(.16,12,12),darkLeather);
+  head.position.y=.14;head.scale.set(.95,1.15,.85);g.add(head);
+  // Pico largo y curvo con TubeGeometry (la señal distintiva inconfundible)
+  const beakCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,.12,.14),
+    new THREE.Vector3(0,.1,.28),
+    new THREE.Vector3(0,.04,.44),
+    new THREE.Vector3(0,-.02,.56)
+  ]);
+  const beak=mk(new THREE.TubeGeometry(beakCurve,14,.025,8,false),beakMat);g.add(beak);
+  // Punta del pico
+  const beakTip=cone(.035,.08,10,beakMat);beakTip.position.set(0,-.02,.58);beakTip.rotation.x=Math.PI;g.add(beakTip);
+  // Ojos grandes con vidrio oscuro
+  [[-.075,.22,.12],[.075,.22,.12]].forEach(([ex,ey,ez])=>{
+    const eyeRim=mk(new THREE.TorusGeometry(.05,.012,8,16),stoneM(0x3a3020));
+    eyeRim.position.set(ex,ey,ez);eyeRim.rotation.x=Math.PI/2;g.add(eyeRim);
+    const eyeGlass=mk(new THREE.SphereGeometry(.038,8,8),new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:.1,metalness:.4}));
+    eyeGlass.position.set(ex,ey,ez+.02);g.add(eyeGlass);
+    const eyeReflect=mk(new THREE.SphereGeometry(.015,6,6),new THREE.MeshStandardMaterial({color:0xffffff,roughness:0,metalness:.8}));
+    eyeReflect.position.set(ex+.01,ey+.01,ez+.04);g.add(eyeReflect);
+  });
+  // Correas gruesas
+  const strapL=box(.022,.022,.28,stoneM(0x2a2010));strapL.position.set(-.2,.16,.08);strapL.rotation.y=.5;g.add(strapL);
+  const strapR=box(.022,.022,.28,stoneM(0x2a2010));strapR.position.set(.2,.16,.08);strapR.rotation.y=-.5;g.add(strapR);
+  // Sombrero de ala ancha prominente
+  const hatBrim=mk(new THREE.TorusGeometry(.32,.035,10,22),stoneM(0x0a0a0a));
+  hatBrim.position.y=.44;hatBrim.rotation.x=Math.PI/2;g.add(hatBrim);
+  const hatBrim2=cyl(.34,.34,.04,20,stoneM(0x0a0a0a));hatBrim2.position.y=.44;g.add(hatBrim2);
+  const hatCrown=cyl(.14,.18,.32,14,stoneM(0x0a0a0a));hatCrown.position.y=.64;g.add(hatCrown);
+  const hatTop=cyl(.1,.14,.06,14,stoneM(0x0a0a0a));hatTop.position.y=.82;g.add(hatTop);
+  // Cinta de sombrero
+  const hatBand=cyl(.145,.185,.02,14,stoneM(0x3a3020));hatBand.position.y=.52;g.add(hatBand);
+  return g;
+}
+
+// 4. Balanza mercantil: monedas vs naturaleza (Sala 2 - Desacralización) - escala 1.7x
+function makeMerchantScales(){
+  const g=new THREE.Group();g.scale.set(1.7,1.7,1.7);
+  // Base ornamental
+  const base=cyl(.18,.22,.08,12,M.gold);base.position.y=.04;g.add(base);
+  const base2=cyl(.14,.16,.06,10,M.gold);base2.position.y=.1;g.add(base2);
+  // Columna decorada
+  const pillar=cyl(.035,.042,.5,10,M.gold);pillar.position.y=.32;g.add(pillar);
+  const pillarRing=cyl(.045,.045,.015,10,M.gold);pillarRing.position.y=.48;g.add(pillarRing);
+  const pillarRing2=cyl(.04,.04,.01,10,M.gold);pillarRing2.position.y=.15;g.add(pillarRing2);
+  // Fulcro
+  const fulcrum=sph(.035,M.gold);fulcrum.position.y=.58;g.add(fulcrum);
+  // Brazo graduado
+  const beam=box(.8,.025,.025,M.gold);beam.position.y=.58;g.add(beam);
+  for(let i=-4;i<=4;i++){
+    const tick=box(.01,.015,.01,M.gold);tick.position.set(i*.08,.56,0);g.add(tick);
+  }
+  // Cadenas con eslabones
+  [-.32,.32].forEach(bx=>{
+    for(let c=0;c<4;c++){
+      const link=cyl(.006,.006,.04,6,M.gold);
+      link.position.set(bx,.52-c*.04,0);link.rotation.x=(c%2)*Math.PI/2;g.add(link);
+    }
+    // Plato con borde
+    const plate=cyl(.13,.13,.015,12,M.gold);plate.position.set(bx,.35,0);g.add(plate);
+    const plateRim=mk(new THREE.TorusGeometry(.13,.008,8,18),new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.6,roughness:.4}));
+    plateRim.position.set(bx,.36,0);plateRim.rotation.x=Math.PI/2;g.add(plateRim);
+  });
+  // Monedas apiladas (izquierda - peso del dinero)
+  [[0,0,.45],[-.04,.03,.44],[.03,-.02,.44],[0,.06,.43],[-.02,-.04,.43],[.04,.02,.42]].forEach(([mx,mz,my],i)=>{
+    const coin=cyl(.028,.028,.012,10,new THREE.MeshStandardMaterial({color:0xffd700,metalness:.7,roughness:.3}));
+    coin.position.set(-.32+mx,my+.36+.012*i,mz);coin.rotation.x=Math.PI/2+.1*(Math.random()-.5);g.add(coin);
+  });
+  // Hoja y semillas (derecha - peso de la naturaleza)
+  const leaf=mk(new THREE.PlaneGeometry(.08,.14),new THREE.MeshStandardMaterial({color:0x5cbf82,side:THREE.DoubleSide,roughness:.7}));
+  leaf.position.set(.32,.44,0);leaf.rotation.y=.5;leaf.rotation.z=.2;g.add(leaf);
+  const leaf2=mk(new THREE.PlaneGeometry(.06,.1),new THREE.MeshStandardMaterial({color:0x3a8a3a,side:THREE.DoubleSide,roughness:.7}));
+  leaf2.position.set(.3,.42,.04);leaf2.rotation.y=-.3;leaf2.rotation.z=-.1;g.add(leaf2);
+  // Naturaleza inclinada hacia arriba (gana la naturaleza)
+  beam.rotation.z=-.08;
+  return g;
+}
+
+// 5. Arado de vertedera miniatura (Sala 2 - Revolución del Arado) - escala 1.7x
+function makeAdvancedPlow(){
+  const g=new THREE.Group();g.scale.set(1.7,1.7,1.7);
+  const wood=M.darkWood;
+  const iron=stoneM(0x6a6a6a,.4);
+  // Viga principal curvada
+  const beam=box(.9,.07,.1,wood);beam.position.y=.12;g.add(beam);
+  const beamCurve=box(.15,.05,.08,wood);beamCurve.position.set(-.45,.14,.0);beamCurve.rotation.z=.25;g.add(beamCurve);
+  // Rueda grande (moldboard)
+  const wheelRim=mk(new THREE.TorusGeometry(.12,.02,8,16),stoneM(0x5a3a20,.9));
+  wheelRim.position.set(-.32,.12,0);wheelRim.rotation.y=Math.PI/2;g.add(wheelRim);
+  const hub=cyl(.02,.025,.08,8,iron);hub.position.set(-.32,.12,0);hub.rotation.x=Math.PI/2;g.add(hub);
+  // Rayos de la rueda
+  for(let i=0;i<6;i++){
+    const spoke=box(.01,.01,.22,stoneM(0x4a2a10,.9));
+    spoke.position.set(-.32,.12,0);spoke.rotation.x=Math.PI/2;spoke.rotation.z=i*Math.PI/3;g.add(spoke);
+  }
+  // Vertedera de hierro
+  const blade=box(.14,.2,.04,iron);blade.position.set(.42,.08,0);blade.rotation.z=.35;g.add(blade);
+  const bladeEdge=box(.16,.02,.02,stoneM(0x8a8a8a,.3));bladeEdge.position.set(.44,.18,0);bladeEdge.rotation.z=.35;g.add(bladeEdge);
+  // Coulter (cuchilla vertical)
+  const coulter=box(.02,.18,.02,iron);coulter.position.set(.3,.12,0);coulter.rotation.z=.15;g.add(coulter);
+  // Mango doble
+  const handle1=box(.05,.05,.35,wood);handle1.position.set(-.55,.28,.06);handle1.rotation.x=.5;handle1.rotation.z=.1;g.add(handle1);
+  const handle2=box(.05,.05,.35,wood);handle2.position.set(-.55,.28,-.06);handle2.rotation.x=-.5;handle2.rotation.z=.1;g.add(handle2);
+  // Conector del mango
+  const crossbar=box(.2,.04,.18,wood);crossbar.position.set(-.5,.22,0);g.add(crossbar);
+  return g;
+}
+
+// 6. Modelo de carabela en miniatura (Sala 2 - Carabela) - escala 1.8x
+function makeShipModel(){
+  const g=new THREE.Group();g.scale.set(1.8,1.8,1.8);
+  const wood=M.darkWood;
+  const deckWood=M.wood;
+  // Casco principal (más voluminoso)
+  const hull=box(.55,.16,1.1,wood);hull.position.y=.08;g.add(hull);
+  // Quilla inferior
+  const hullBot=box(.38,.08,.9,wood);hullBot.position.y=-.02;g.add(hullBot);
+  // Proa elevada
+  const prow=box(.25,.1,.35,wood);prow.position.set(0,.12,-.7);prow.rotation.x=.45;g.add(prow);
+  // Popa alta
+  const stern=box(.42,.18,.18,wood);stern.position.set(0,.18,.6);g.add(stern);
+  const sternTop=box(.35,.08,.12,wood);sternTop.position.set(0,.3,.65);g.add(sternTop);
+  // Cubierta
+  const deck=box(.5,.03,.95,deckWood);deck.position.y=.18;g.add(deck);
+  // Barandillas
+  for(let i=-3;i<=3;i++){
+    const rail=box(.48,.04,.02,wood);rail.position.set(0,.22,i*.18);g.add(rail);
+    const postL=box(.02,.08,.02,wood);postL.position.set(-.23,.18,i*.18);g.add(postL);
+    const postR=box(.02,.08,.02,wood);postR.position.set(.23,.18,i*.18);g.add(postR);
+  }
+  // Escalera a cubierta
+  const steps=box(.12,.02,.08,wood);steps.position.set(.2,.12,.5);g.add(steps);
+  // Mástil principal (más alto)
+  const mast=cyl(.025,.03,.85,8,wood);mast.position.set(0,.55,-.1);g.add(mast);
+  const mast2=cyl(.018,.022,.65,8,wood);mast2.position.set(0,.42,.15);g.add(mast2);
+  const mast3=cyl(.014,.016,.45,8,wood);mast3.position.set(0,.35,.35);g.add(mast3);
+  // Vergas
+  const yard1=box(.42,.018,.018,wood);yard1.position.set(0,.78,-.1);g.add(yard1);
+  const yard2=box(.32,.015,.015,wood);yard2.position.set(0,.6,.15);g.add(yard2);
+  // Velas (más grandes, con forma de curva usando más segmentos)
+  const sailMat=M.sail;
+  const sail1=mk(new THREE.PlaneGeometry(.32,.38),sailMat);
+  sail1.position.set(0,.55,-.1);sail1.rotation.y=Math.PI/2;g.add(sail1);
+  const sail2=mk(new THREE.PlaneGeometry(.22,.28),sailMat);
+  sail2.position.set(0,.45,.15);sail2.rotation.y=Math.PI/2;g.add(sail2);
+  const sail3=mk(new THREE.PlaneGeometry(.16,.18),sailMat);
+  sail3.position.set(0,.38,.35);sail3.rotation.y=Math.PI/2;g.add(sail3);
+  // Bandera
+  const flag=mk(new THREE.PlaneGeometry(.12,.08),new THREE.MeshBasicMaterial({color:0xaa2020,side:THREE.DoubleSide}));
+  flag.position.set(0,.98,-.1);flag.rotation.y=.4;g.add(flag);
+  // Ancla más grande y detallada
+  const anchorShaft=cyl(.012,.012,.14,6,stoneM(0x5a5a5a,.4));anchorShaft.position.set(.28,.1,-.3);anchorShaft.rotation.z=Math.PI/2;g.add(anchorShaft);
+  const anchorRing=mk(new THREE.TorusGeometry(.022,.006,8,12),stoneM(0x5a5a5a,.4));anchorRing.position.set(.33,.1,-.3);anchorRing.rotation.y=Math.PI/2;g.add(anchorRing);
+  // Brazos del ancla
+  const anchorArm=box(.08,.012,.012,stoneM(0x5a5a5a,.4));anchorArm.position.set(.28,.04,-.3);g.add(anchorArm);
+  return g;
+}
+
+// 7. Altar con maíz (Sala 3 - Ritmo Tropical) - más grande y detallado
+function makeMaizeAltar(){
+  const g=new THREE.Group();
+  g.scale.set(1.5,1.5,1.5);
+  // Plataforma escalonada de piedra (tipo templo miniatura)
+  const base1=box(.9,.12,.7,M.terracotta);base1.position.y=.06;g.add(base1);
+  const base2=box(.7,.1,.55,M.terracotta);base2.position.y=.17;g.add(base2);
+  const base3=box(.52,.08,.4,M.terracotta);base3.position.y=.26;g.add(base3);
+  // Decoraciones geométricas en relieve
+  const decoMat=stoneM(0x704030);
+  for(let i=0;i<5;i++){
+    const deco=box(.62,.02,.025,decoMat);deco.position.set(0,.31,.18-i*.05);g.add(deco);
+  }
+  // Canasta central de mimbre (cilindro con borde)
+  const basketMat=stoneM(0x8a7030,.8);
+  const basket=cyl(.18,.2,.18,14,basketMat);basket.position.y=.38;g.add(basket);
+  const basketRim=cyl(.2,.2,.03,14,stoneM(0x6a5020));basketRim.position.y=.47;g.add(basketRim);
+  // 5 mazorcas de maíz verticales y prominentes dentro de la canasta
+  const cornMat=stoneM(0xd4a030,.8);
+  const huskMat=new THREE.MeshStandardMaterial({color:0xc4b030,side:THREE.DoubleSide,roughness:.7});
+  [[0,.58,0],[.08,.56,.08],[-.07,.57,-.06],[.06,.55,-.07],[-.05,.56,.07]].forEach(([cx,cy,cz])=>{
+    const cob=cyl(.055,.065,.22,10,cornMat);
+    cob.position.set(cx,cy,cz);cob.rotation.z=(Math.random()-.5)*.4;cob.rotation.x=(Math.random()-.5)*.3;g.add(cob);
+    // Puntas amarillas
+    const tip=cone(.035,.06,8,new THREE.MeshStandardMaterial({color:0xf0d860,roughness:.8}));
+    tip.position.set(cx,cy+.13,cz);g.add(tip);
+    // Hojas envolventes grandes
+    const husk1=mk(new THREE.PlaneGeometry(.1,.2),huskMat);
+    husk1.position.set(cx-.06,cy-.08,cz);husk1.rotation.z=.6;g.add(husk1);
+    const husk2=mk(new THREE.PlaneGeometry(.09,.18),huskMat);
+    husk2.position.set(cx+.06,cy-.07,cz);husk2.rotation.z=-.6;g.add(husk2);
+  });
+  // Hojas grandes de maíz envolviendo la base de la canasta
+  [[.22,.35,0,0],[0,.35,.22,1.5],[-.22,.35,0,3],[0,.35,-.22,4.5]].forEach(([lx,ly,lz,rot])=>{
+    const leaf=mk(new THREE.PlaneGeometry(.12,.35),new THREE.MeshStandardMaterial({color:0x2a7a2a,side:THREE.DoubleSide,roughness:.8}));
+    leaf.position.set(lx,ly,lz);leaf.rotation.y=rot;leaf.rotation.z=.3;g.add(leaf);
+  });
+  // Calabaza grande al lado
+  const squash=sph(.14,stoneM(0x8a8a20,.8));squash.position.set(-.28,.38,.12);squash.scale.set(1,.75,1.15);g.add(squash);
+  const squashStem=cyl(.015,.018,.08,4,stoneM(0x4a6a2a));squashStem.position.set(-.28,.49,.12);g.add(squashStem);
+  // Metate (piedra de moler) pequeño al otro lado
+  const metate=box(.2,.04,.14,stoneM(0x6a5a4a,.9));metate.position.set(.28,.3,-.1);g.add(metate);
+  const metateLeg1=box(.025,.04,.025,stoneM(0x5a4a3a));metateLeg1.position.set(.2,.26,-.14);g.add(metateLeg1);
+  const metateLeg2=box(.025,.04,.025,stoneM(0x5a4a3a));metateLeg2.position.set(.36,.26,-.14);g.add(metateLeg2);
+  const metateLeg3=box(.025,.04,.025,stoneM(0x5a4a3a));metateLeg3.position.set(.2,.26,-.06);g.add(metateLeg3);
+  const metateLeg4=box(.025,.04,.025,stoneM(0x5a4a3a));metateLeg4.position.set(.36,.26,-.06);g.add(metateLeg4);
+  // Mano de metate
+  const mano=box(.08,.03,.03,stoneM(0x7a6a5a));mano.position.set(.28,.35,-.1);mano.rotation.z=.3;g.add(mano);
+  // Frijoles grandes y dispersos
+  [[.18,.32,.15],[-.22,.31,-.12],[.22,.33,-.14],[0,.34,.18],[-.15,.32,.2],[.1,.33,-.18]].forEach(([bx,by,bz])=>{
+    const bean=sph(.022,stoneM(0x4a3020,.8));bean.position.set(bx,by,bz);g.add(bean);
+  });
+  return g;
+}
+
+// 8. Ídolo roto con cruz (Sala 3 - Ruptura del Ritmo) - más grande y detallado
+function makeBrokenIdol(){
+  const g=new THREE.Group();
+  g.scale.set(1.4,1.4,1.4);
+  const terracotta=stoneM(0x8a4020,.9);
+  // Base del ídolo más grande
+  const base=cyl(.2,.22,.08,12,terracotta);base.position.y=.04;g.add(base);
+  // Ídolo partido (mitad inferior)
+  const lower=cyl(.14,.18,.35,12,terracotta);lower.position.y=.22;g.add(lower);
+  // Decoraciones talladas en la parte inferior
+  const decoMat=stoneM(0x6a3010);
+  const decoLower=box(.12,.02,.02,decoMat);decoLower.position.set(0,.16,.14);g.add(decoLower);
+  const decoLower2=box(.02,.02,.12,decoMat);decoLower2.position.set(.14,.24,0);g.add(decoLower2);
+  const decoLower3=box(.1,.015,.015,stoneM(0x8a6030));decoLower3.position.set(0,.3,.12);g.add(decoLower3);
+  // Mitad superior caída (rotada)
+  const upper=cyl(.13,.15,.32,12,terracotta);
+  upper.position.set(.38,.18,.24);upper.rotation.z=1.2;upper.rotation.x=.35;g.add(upper);
+  // Cabeza del ídolo (en la parte caída)
+  const head=sph(.12,terracotta);head.position.set(.38,.4,.24);g.add(head);
+  // Ojos del ídolo más expresivos
+  [[-.035,.04,.09],[.035,.04,.09]].forEach(([ex,ey,ez])=>{
+    const eyeWhite=mk(new THREE.SphereGeometry(.025,6,6),stoneM(0xe8dcc0));
+    eyeWhite.position.set(.38+ex,.4+ey,.24+ez);g.add(eyeWhite);
+    const eyePupil=mk(new THREE.SphereGeometry(.015,6,6),stoneM(0x1a1010));
+    eyePupil.position.set(.38+ex,.4+ey,.24+ez+.01);g.add(eyePupil);
+  });
+  // Boca
+  const mouth=box(.05,.012,.015,stoneM(0x1a1010));mouth.position.set(.38,.32,.3);g.add(mouth);
+  // Corona/ornamento en la cabeza
+  const crown=box(.08,.02,.1,stoneM(0xb08820));crown.position.set(.38,.52,.24);g.add(crown);
+  // Cruz más grande encima (símbolo colonial)
+  const crossBase=box(.06,.06,.06,M.darkWood);crossBase.position.set(0,.4,0);g.add(crossBase);
+  const crossV=box(.05,.65,.05,M.darkWood);crossV.position.set(0,.72,0);g.add(crossV);
+  const crossH=box(.4,.06,.05,M.darkWood);crossH.position.set(0,.8,0);g.add(crossH);
+  // INRI sobre la cruz
+  const inriPlaque=box(.25,.08,.015,stoneM(0xd4c8a0));inriPlaque.position.set(0,.98,0);g.add(inriPlaque);
+  // Grietas en el ídolo
+  const crack1=box(.02,.28,.02,stoneM(0x1a0a05));crack1.position.set(.03,.28,.14);crack1.rotation.z=.05;g.add(crack1);
+  const crack2=box(.02,.18,.02,stoneM(0x1a0a05));crack2.position.set(.32,.2,.28);crack2.rotation.z=1.2;g.add(crack2);
+  const crack3=box(.015,.1,.015,stoneM(0x1a0a05));crack3.position.set(-.08,.15,.1);crack3.rotation.z=-.2;g.add(crack3);
+  return g;
+}
+
+// 9. Espejo roto (Sala 3 - Colombia Hoy) - más grande y ornamental
+function makeMirror(){
+  const g=new THREE.Group();
+  const goldFrame=stoneM(0x8a7030,.7);
+  const mirrorMat=new THREE.MeshStandardMaterial({color:0xb8c0c8,metalness:.9,roughness:.1});
+  // Base del espejo (pie)
+  const base=box(.15,.04,.15,stoneM(0x3a3020));base.position.y=.02;g.add(base);
+  const baseStem=cyl(.03,.04,.25,8,goldFrame);baseStem.position.y=.14;g.add(baseStem);
+  // Marco ovalado más grande
+  const frame=cyl(.32,.32,.06,20,goldFrame);frame.position.y=.42;frame.rotation.x=Math.PI/2;g.add(frame);
+  const frameOuter=cyl(.36,.36,.04,20,goldFrame);frameOuter.position.y=.42;frameOuter.rotation.x=Math.PI/2;g.add(frameOuter);
+  const frameInner=cyl(.26,.26,.065,20,goldFrame);frameInner.position.y=.42;frameInner.rotation.x=Math.PI/2;g.add(frameInner);
+  // Bisel
+  const bezel=mk(new THREE.TorusGeometry(.28,.015,10,24),goldFrame);
+  bezel.position.y=.42;bezel.rotation.x=Math.PI/2;g.add(bezel);
+  // Superficie reflectante
+  const surf=cyl(.255,.255,.03,20,mirrorMat);
+  surf.position.y=.42;surf.rotation.x=Math.PI/2;g.add(surf);
+  // Detalles ornamentales en el marco (gemas)
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    const gem=sph(.015,stoneM(0x5a4030));
+    gem.position.set(Math.cos(a)*.32,.46,Math.sin(a)*.32);g.add(gem);
+  }
+  // Corona superior ornamental
+  const crown=mk(new THREE.TorusGeometry(.08,.012,8,12,Math.PI),goldFrame);
+  crown.position.set(0,.72,0);g.add(crown);
+  // Grietas principales más visibles
+  const crack1=box(.008,.48,.008,stoneM(0x1a1a1a));crack1.position.set(.02,.42,.01);crack1.rotation.z=.3;g.add(crack1);
+  const crack2=box(.006,.3,.006,stoneM(0x1a1a1a));crack2.position.set(-.06,.38,-.01);crack2.rotation.z=-.5;g.add(crack2);
+  const crack3=box(.005,.18,.005,stoneM(0x1a1a1a));crack3.position.set(.08,.32,.02);crack3.rotation.z=.8;g.add(crack3);
+  // Grietas menores
+  const crack4=box(.004,.12,.004,stoneM(0x1a1a1a));crack4.position.set(-.02,.52,.01);crack4.rotation.z=-.2;g.add(crack4);
+  // Pedacitos caídos en el suelo
+  const chip=cyl(.035,.035,.012,8,mirrorMat);
+  chip.position.set(.35,.01,.12);chip.rotation.x=Math.PI/2;chip.rotation.z=.5;g.add(chip);
+  const chip2=box(.03,.02,.006,stoneM(0xc0c8d0,.6));
+  chip2.position.set(.4,.01,.06);chip2.rotation.x=Math.PI/2;chip2.rotation.z=.3;g.add(chip2);
+  const chip3=box(.015,.02,.005,stoneM(0xc0c8d0,.6));
+  chip3.position.set(.32,.008,.18);chip3.rotation.x=Math.PI/2;chip3.rotation.z=.8;g.add(chip3);
+  // Sombra del espejo
+  const shadow=mk(new THREE.PlaneGeometry(.5,.5),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.2}));
+  shadow.position.set(0,.005,0);shadow.rotation.x=-Math.PI/2;g.add(shadow);
+  return g;
+}
+
+// Hotspot interactivo con objeto representativo
+const hotspots=[];
+function makeHotspot(x,y,z,data,objectBuilder){
+  const g=grp();g.position.set(x,y,z);
+  // Pedestal (más grande para objetos mejorados)
+  const ped=cyl(.55,.6,.65,14,M.dkstone);ped.position.y=.325;g.add(ped);
+  const pedTop=cyl(.5,.5,.1,14,M.stone);pedTop.position.y=.7;g.add(pedTop);
+  // Objeto representativo (opcional)
+  let repr=null;
+  if(objectBuilder){
+    repr=objectBuilder();
+    repr.position.y=.78;
+    g.add(repr);
+  }
+  // Esfera pulsante (hotspot visual) - más grande y visible
+  const mat=new THREE.MeshBasicMaterial({color:data.acc,transparent:true,opacity:.85});
+  const m=sph(.18,mat);m.position.y=1.55;g.add(m);
+  // Halo torus más grande
+  const halo=mk(new THREE.TorusGeometry(.28,.035,10,24),new THREE.MeshBasicMaterial({color:data.acc,transparent:true,opacity:.4}));
+  halo.position.y=1.55;g.add(halo);
+  // User data en el grupo para raycasting
+  g.userData={...data,isHotspot:true,mat,hsMesh:m,haloMesh:halo,repr:repr};
+  // Añadir cada mesh hijo al array de hotspots para raycasting
+  g.traverse(child=>{if(child.isMesh){child.userData=g.userData;}});
+  add(g);hotspots.push(g);
+  return g;
+}
+
+// Hotspot flotante (sin pedestal — para objetos ya existentes en escena)
+function makeFloatingHotspot(x,y,z,data,existingObject,sphereY){
+  const g=grp();g.position.set(x,y,z);
+  if(existingObject){
+    g.add(existingObject);
+    existingObject.position.set(0,0,0);
+  }
+  const sy=sphereY!==undefined?sphereY:.6;
+  const mat=new THREE.MeshBasicMaterial({color:data.acc,transparent:true,opacity:.85});
+  const m=sph(.13,mat);m.position.y=sy;g.add(m);
+  const halo=mk(new THREE.TorusGeometry(.2,.028,8,20),new THREE.MeshBasicMaterial({color:data.acc,transparent:true,opacity:.4}));
+  halo.position.y=sy;g.add(halo);
+  g.userData={...data,isHotspot:true,mat,hsMesh:m,haloMesh:halo,repr:existingObject};
+  g.traverse(child=>{if(child.isMesh) child.userData=g.userData;});
+  add(g);hotspots.push(g);
+  return g;
+}
+
+// Mural grande (pintura en pared)
+function makeMural(texFn,pos,rotY,w,h){
+  const mat=new THREE.MeshStandardMaterial({map:texFn(),roughness:.9,emissive:new THREE.Color(0x111111),emissiveIntensity:.05});
+  const m=mk(new THREE.PlaneGeometry(w||4,h||5),mat);
+  m.position.set(...pos);m.rotation.y=rotY;add(m);return m;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 9. CONSTRUCTORES DE SALA + CORREDOR
+// ══════════════════════════════════════════════════════════════════════════════
+function buildRoom(zc,wm,fm,doorS,doorN,splitFloor,splitWall){
+  const H=5,W=18,DW=5,DH=3.6,T=.35;
+  // Suelo (splitFloor = {left, right} para Room 3)
+  if(splitFloor){
+    const fl=box(9,.2,W,splitFloor.left);fl.position.set(-4.5,-.1,zc);add(fl);
+    const fr=box(9,.2,W,splitFloor.right);fr.position.set(4.5,-.1,zc);add(fr);
+  } else {
+    const fl=box(W,.2,W,fm);fl.position.set(0,-.1,zc);add(fl);
+  }
+  // Techo
+  const ceil=box(W,.2,W,M.ceil);ceil.position.set(0,H+.1,zc);add(ceil);
+  // Muros laterales (splitWall opcional para Room 3)
+  if(splitWall){
+    const wl=box(T,H,W,splitWall.left);wl.position.set(-9.15,H/2,zc);add(wl);
+    const wr=box(T,H,W,splitWall.right);wr.position.set(9.15,H/2,zc);add(wr);
+  } else {
+    [[-9.15,wm],[9.15,wm]].forEach(([x,m])=>{const wall=box(T,H,W,m);wall.position.set(x,H/2,zc);add(wall);});
+  }
+  // Muro sur (+z)
+  if(!doorS){const w=box(W+T,H,T,wm);w.position.set(0,H/2,zc+9.15);add(w);}
+  else{
+    [[(W-DW)/2*-1-(DW/2)-T/2,H/2],[(W-DW)/2/2+DW/2+T/2,H/2]].forEach(([x,y])=>{
+      const seg=box((W-DW)/2,H,T,wm);seg.position.set(x,y,zc+9.15);add(seg);
+    });
+    const arch=box(DW,H-DH,T,wm);arch.position.set(0,DH+(H-DH)/2,zc+9.15);add(arch);
+  }
+  // Muro norte (-z)
+  if(!doorN){const w=box(W+T,H,T,wm);w.position.set(0,H/2,zc-9.15);add(w);}
+  else{
+    [[(W-DW)/2*-1-(DW/2)-T/2,H/2],[(W-DW)/2/2+DW/2+T/2,H/2]].forEach(([x,y])=>{
+      const seg=box((W-DW)/2,H,T,wm);seg.position.set(x,y,zc-9.15);add(seg);
+    });
+    const arch=box(DW,H-DH,T,wm);arch.position.set(0,DH+(H-DH)/2,zc-9.15);add(arch);
+  }
+}
+
+function buildCorridor(zc){
+  const H=5,W=6,D=10.8,T=.35;
+  [box(W,.2,D,M.corr),box(W,.2,D,M.ceil)].forEach((m,i)=>{m.position.set(0,i*(H+.2)-.1,zc);add(m);});
+  [[-3.15,0],[3.15,0]].forEach(([x])=>{const w=box(T,H,D,M.corr);w.position.set(x,H/2,zc);add(w);});
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 10. CONSTRUIR EL MUSEO COMPLETO
+// ══════════════════════════════════════════════════════════════════════════════
+buildRoom(0,M.r1wall,M.r1floor,false,true);
+buildCorridor(-14);
+buildRoom(-28,M.r2wall,M.r2floor,true,true);
+// Reforzar arcos de Sala 2 con columnas y dinteles de piedra (entradas formales)
+(()=>{
+  const archMat=M.r2wall;
+  // Arco sur (z = -18.85)
+  const zSouth=-28+9.15;
+  // 2 columnas laterales
+  [-2.5,2.5].forEach(x=>{
+    const col=cyl(.12,.14,3.6,10,archMat);col.position.set(x,1.8,zSouth);add(col);
+    const colBase=cyl(.16,.18,.12,10,archMat);colBase.position.set(x,.06,zSouth);add(colBase);
+    const colCap=cyl(.15,.13,.1,10,archMat);colCap.position.set(x,3.65,zSouth);add(colCap);
+  });
+  // Dintel sobre arco sur
+  const lintelS=box(5.4,.25,.4,archMat);lintelS.position.set(0,3.85,zSouth);add(lintelS);
+  // Arco norte (z = -37.15)
+  const zNorth=-28-9.15;
+  [-2.5,2.5].forEach(x=>{
+    const col=cyl(.12,.14,3.6,10,archMat);col.position.set(x,1.8,zNorth);add(col);
+    const colBase=cyl(.16,.18,.12,10,archMat);colBase.position.set(x,.06,zNorth);add(colBase);
+    const colCap=cyl(.15,.13,.1,10,archMat);colCap.position.set(x,3.65,zNorth);add(colCap);
+  });
+  const lintelN=box(5.4,.25,.4,archMat);lintelN.position.set(0,3.85,zNorth);add(lintelN);
+})();
+buildCorridor(-42);
+buildRoom(-56,M.r2wall,M.r1floor,true,false,{left:M.r3fL,right:M.r3fR},{left:M.r3wL,right:M.r3wR});
+
+// ── SALA 1: MEDIOEVO ─────────────────────────────────────────────────────────
+makeMedievalTown();
+makeDeadTree(-6,4);makeDeadTree(6,2);makeDeadTree(-5.5,-4);makeDeadTree(6,-5);
+// Arado en el suelo
+(()=>{const g=grp();g.position.set(4,.02,6);
+  const beam=box(2,.12,.14,M.darkWood);beam.position.set(0,.06,0);g.add(beam);
+  const share=box(.1,.5,.08,M.stone);share.position.set(-1,.2,.06);share.rotation.z=.5;g.add(share);
+  const handle=box(.08,.08,1,M.darkWood);handle.position.set(0,.18,.5);handle.rotation.x=.6;g.add(handle);
+})();
+// Pozo
+(()=>{const g=grp();g.position.set(-4,.02,-5);
+  const wall=cyl(.5,.5,.7,12,M.stone);wall.position.y=.35;g.add(wall);
+  const rim=cyl(.6,.6,.12,12,M.dkstone);rim.position.y=.76;g.add(rim);
+  const post1=box(.1,1.2,.1,M.darkWood);post1.position.set(-.45,1,.0);g.add(post1);
+  const post2=box(.1,1.2,.1,M.darkWood);post2.position.set(.45,1,.0);g.add(post2);
+  const roof=box(1.3,.1,.9,M.darkWood);roof.position.y=1.6;g.add(roof);
+})();
+// Cráneos
+[[2,.02,4],[-3,.02,3],[5,.02,-3]].forEach(([x,,z])=>{const s=sph(.1,M.bone);placed(s,x,.1,z);});
+  // Relieve de piedra 3D integrado en pared este (reemplaza el mural plano)
+  (()=>{
+    const rg=grp();rg.position.set(8.5,2.8,-5);rg.rotation.y=-Math.PI/2;
+    // Placa principal con relieve
+    const plate=box(3.5,.12,5.2,stoneM(0x4a4a40,.95));plate.position.y=0;rg.add(plate);
+    // Borde tallado
+    const borderT=box(3.5,.04,.15,stoneM(0x5a5a50));borderT.position.set(0,2.62,0);rg.add(borderT);
+    const borderB=box(3.5,.04,.15,stoneM(0x5a5a50));borderB.position.set(0,-2.62,0);rg.add(borderB);
+    const borderL=box(.15,.04,5.2,stoneM(0x5a5a50));borderL.position.set(-1.68,0,0);rg.add(borderL);
+    const borderR=box(.15,.04,5.2,stoneM(0x5a5a50));borderR.position.set(1.68,0,0);rg.add(borderR);
+    // Cruz latina tallada en relieve
+    const crossV=box(.18,.8,.04,stoneM(0x3a3a30));crossV.position.set(0,0,.06);rg.add(crossV);
+    const crossH=box(.55,.18,.04,stoneM(0x3a3a30));crossH.position.set(0,.22,.06);rg.add(crossH);
+    // Calavera estilizada en bajorrelieve
+    const skull=mk(new THREE.SphereGeometry(.35,10,10),stoneM(0x3a3020,.9));
+    skull.position.set(0,-1.2,.04);skull.scale.set(.9,.75,.4);rg.add(skull);
+    const eye1=box(.1,.08,.05,stoneM(0x1a1010));eye1.position.set(-.12,-1.15,.08);rg.add(eye1);
+    const eye2=box(.1,.08,.05,stoneM(0x1a1010));eye2.position.set(.12,-1.15,.08);rg.add(eye2);
+    // Inscripción de piedra (líneas horizontales simulando texto)
+    for(let i=0;i<5;i++){
+      const line=box(2.2,.02,.03,stoneM(0x3a3a30));line.position.set(0,1.4-i*.25,.06);rg.add(line);
+    }
+  })();
+  // Hotspots interactivos con objetos representativos (reemplazan los paneles de pared)
+makeHotspot(-6.5,0,5.5,DATA.r1[0],makeBrokenColumn);
+makeHotspot(6.5,0,-4,DATA.r1[1],makeSapling);
+makeHotspot(0,0,6.5,DATA.r1[2],makePlagueMask);
+// Hotspot existente: Balanza del Colapso (objeto ya en escena, no en pedestal)
+const balance=makeBalance(-5,1.5);
+makeFloatingHotspot(-5,0,1.5,{...DATA.r1[2],icon:'⚕️',title:'La Balanza del Colapso',acc:'#5cbf82',
+  body:`<p>Hacia el siglo XIII, Europa llegó a un punto de quiebre. La población había crecido de <em>46 a 73 millones</em> pero los bosques se habían reducido a la mitad. La balanza ecológica se invirtió: más bocas que tierra, más demanda que oferta, más explotación que recuperación.</p><p>El resultado fue el <strong>círculo vicioso</strong> definitivo: menos bosques → menos lluvia → peores cosechas → hambruna → poblaciones debilitadas → colapso inmunológico → Peste Negra. La naturaleza impuso su equilibrio de la peor forma posible.</p>`,
+  chap:'Sala I · Cap. 7 · La Balanza del Colapso',
+  quote:'"La sobreexplotación del suelo y la deforestación crearon las condiciones para la mayor catástrofe demográfica medieval." — Ángel Maya',
+  narracion:'Hacia el siglo XIII, Europa llegó a un punto de quiebre. La población había crecido de cuarenta y seis a setenta y tres millones, pero los bosques se habían reducido a la mitad. La balanza ecológica se invirtió: más bocas que tierra, más demanda que oferta, más explotación que recuperación. El resultado fue el círculo vicioso definitivo: menos bosques, menos lluvia, peores cosechas, hambruna, poblaciones debilitadas, colapso inmunológico, Peste Negra. La naturaleza impuso su equilibrio de la peor forma posible.',
+  audioPath:'audios/narracion_r1_balanza.wav'},balance,1.7);
+
+// ── SALA 2: RENACIMIENTOS ────────────────────────────────────────────────────
+makeCaravel();
+// Astrolabio sobre pedestal bajo (escala 1.8x)
+(()=>{
+  const ped=cyl(.25,.28,.55,10,M.dkstone);ped.position.set(-6,.275,-25);add(ped);
+  const ast=makeAstrolabe(-6,0,-25);ast.position.y=.55;ast.scale.set(1.8,1.8,1.8);
+})();
+// Globo terráqueo (escala 1.8x)
+(()=>{
+  const gb=makeGlobe(6,-23);gb.scale.set(1.8,1.8,1.8);
+})();
+// Libros sobre mesa de madera (escala 1.5x)
+(()=>{
+  const table=box(.7,.5,.45,M.darkWood);table.position.set(-3,.25,-34);add(table);
+  const tableTop=box(.75,.04,.5,M.wood);tableTop.position.set(-3,.52,-34);add(tableTop);
+  const bk=makeBooks(-3,.56,-34);bk.scale.set(1.5,1.5,1.5);
+})();
+// Columnas renacentistas (4)
+[[-7,-22],[7,-22],[-7,-34],[7,-34]].forEach(([x,z])=>{
+  const col=cyl(.22,.26,4.6,12,M.white);col.position.set(x,2.3,z);add(col);
+  const cap=box(.7,.25,.7,M.white);cap.position.set(x,4.7,z);add(cap);
+  const base2=box(.65,.2,.65,M.white);base2.position.set(x,.1,z);add(base2);
+});
+// Ventanal deforestado en pared este (lejos del arco del pasillo)
+makeMural(muralVentana,[9.2,2.8,-28],-Math.PI/2,10,6.5);
+// Hotspots interactivos con objetos representativos (Sala 2)
+makeHotspot(-6.5,0,-20,DATA.r2[0],makeMerchantScales);
+makeHotspot(6.5,0,-26,DATA.r2[1],makeAdvancedPlow);
+  makeHotspot(0,0,-19,DATA.r2[2],makeShipModel);
+
+// ── SALA 3: CONQUISTA ────────────────────────────────────────────────────────
+// Grupos animables para el toggle antes/después
+r3I=new THREE.Group();scene.add(r3I); // indígena — visible al inicio
+r3C=new THREE.Group();scene.add(r3C); // colonial — oculto al inicio
+r3C.visible=false;
+
+// Lado indígena → r3I
+targetGroup=r3I;
+makePyramid(-4,-56);
+[-6.5,-5.5,-7].forEach((x,i)=>makeCorn(x,-52+i*3));
+makeTotem(-7,-52);
+  makeLiveTree(-5.5,-50,2.5,0x2a7a2a);makeLiveTree(-7,-58,2.5,0x1a6a1a);makeLiveTree(-6,-63,2.5,0x358a2a);
+  targetGroup=null;
+
+// Lado colonial → r3C (aparece al activar la Ruptura)
+targetGroup=r3C;
+(()=>{const g=grp();g.position.set(5,.02,-52);
+  const hull=box(1,.35,2.8,M.darkWood);hull.position.y=.175;g.add(hull);
+  const mast=cyl(.04,.04,2,8,M.darkWood);mast.position.y=1.175;g.add(mast);
+  const sail2=mk(new THREE.PlaneGeometry(.9,.7),M.sail);sail2.position.y=.9;sail2.rotation.y=Math.PI/2;g.add(sail2);
+})();
+makeCross(6,-60);
+cattleGroups.push(makeCattle(5,-56,.3));
+cattleGroups.push(makeCattle(7,-58,-.5));
+targetGroup=null;
+
+// Elementos permanentes (arco divisor, cita, paneles — siempre visibles)
+(()=>{
+  const archMat=stoneM(0x1a1a18,.98);
+  [-.15,.15].forEach(x=>{const c=cyl(.2,.2,5,8,archMat);c.position.set(x,2.5,-56);add(c);});
+  const arch=mk(new THREE.TorusGeometry(.35,.15,8,12,Math.PI),archMat);
+  arch.position.set(0,5,-56);arch.rotation.z=Math.PI;add(arch);
+})();
+makeMural(muralQuote,[0,3,-64.9],0,14,3.8);
+// Hotspots interactivos con objetos representativos (Sala 3)
+// Títulos personalizados para evitar repetición y confusiones
+makeHotspot(-6.5,0,-50,{...DATA.r3[0],title:'Chinampas y Milpa: Sabiduría Prehispánica'},makeMaizeAltar);
+makeHotspot(6.5,0,-54,{...DATA.r3[1],title:'La Conquista: Equivocación Ambiental'},makeBrokenIdol);
+makeHotspot(0,0,-50,{...DATA.r3[2],title:'Colombia Hoy: El Espejo Roto'},makeMirror);
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 11. ILUMINACIÓN
+// ══════════════════════════════════════════════════════════════════════════════
+add(new THREE.AmbientLight(0x1a3020,.6));
+const torches=[];
+function torch(x,y,z,col,i){
+  const l=new THREE.PointLight(col,i||2.2,12,.9);l.position.set(x,y,z);add(l);
+  const flame=sph(.07,new THREE.MeshBasicMaterial({color:col}));flame.position.set(x,y,z);add(flame);
+  torches.push({l,base:i||2.2,flame});
+}
+// Sala 1 (antorchas naranjas medieval)
+torch(-8,3.6,4,0xff8833,2.5);torch(8,3.6,-2,0xff8833,2.5);torch(-8,3.6,-6,0xff6622,2);
+// Sala 2 (velas doradas)
+torch(-8,3.6,-22,0xffcc44,2.2);torch(8,3.6,-26,0xffcc44,2.2);torch(-8,3.6,-33,0xffdd55,2);torch(8,3.6,-33,0xffcc44,1.8);
+// Sala 3 izq (verde tropical)
+torch(-8,3.6,-50,0x44ff88,1.5);torch(-8,3.6,-62,0x22cc55,1.5);
+// Sala 3 der (brasas rojas)
+torch(8,3.6,-52,0xff3300,1.4);torch(8,3.6,-60,0xff2200,1.2);
+// Pasillos
+(()=>{const l=new THREE.PointLight(0x405040,1.1,8);l.position.set(0,3,-14);add(l);})();
+(()=>{const l=new THREE.PointLight(0x403020,1,8);l.position.set(0,3,-42);add(l);})();
+
+// Luces direccionales dramáticas para sombras y volumen
+const dirLight1=new THREE.DirectionalLight(0x5cbf82,.35);
+dirLight1.position.set(5,12,5);dirLight1.castShadow=true;
+dirLight1.shadow.mapSize.width=1024;dirLight1.shadow.mapSize.height=1024;
+add(dirLight1);
+
+const dirLight2=new THREE.DirectionalLight(0xffaa66,.2);
+dirLight2.position.set(-5,10,-5);
+add(dirLight2);
+
+const hemiLight=new THREE.HemisphereLight(0x1a3020,0x050808,.45);
+add(hemiLight);
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 12. PARTÍCULAS POR SALA
+// ══════════════════════════════════════════════════════════════════════════════
+const ptSystems=[];
+function mkParticles(zc,count,col,spread){
+  const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(count*3);
+  const vel=Array.from({length:count},()=>({x:(Math.random()-.5)*.004,y:Math.random()*.003+.001,z:(Math.random()-.5)*.004}));
+  for(let i=0;i<count;i++){pos[i*3]=(Math.random()-.5)*spread;pos[i*3+1]=Math.random()*4.5;pos[i*3+2]=zc+(Math.random()-.5)*spread;}
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const mat=new THREE.PointsMaterial({color:col,size:.045,transparent:true,opacity:.55});
+  const pts=new THREE.Points(geo,mat);add(pts);
+  ptSystems.push({pts,vel,geo,pos,zc,spread});
+}
+mkParticles(0,120,0x5cbf82,16);
+mkParticles(-28,100,0xc9a227,16);
+mkParticles(-56,120,0x4aaa44,9); // izq (verde)
+mkParticles(-56,100,0x8b3020,9); // der (ceniza)
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 13. MOVIMIENTO Y COLISIÓN
+// ══════════════════════════════════════════════════════════════════════════════
+const keys={};
+document.addEventListener('keydown',e=>{keys[e.code]=true;});
+document.addEventListener('keyup',e=>{keys[e.code]=false;});
+
+function canMove(x,z){
+  if(Math.abs(x)<8.6&&z<8.6&&z>-8.6) return true;
+  if(Math.abs(x)<2.6&&z<=-8.5&&z>=-19.5) return true;
+  if(Math.abs(x)<8.6&&z<=-18.5&&z>-36.8) return true;
+  if(Math.abs(x)<2.6&&z<=-36.5&&z>=-47.5) return true;
+  if(Math.abs(x)<8.6&&z<=-46.5&&z>-64.6) return true;
+  return false;
+}
+const fwd=new THREE.Vector3(),rgt=new THREE.Vector3();
+const SPEED=6;
+
+function updateMovement(dt){
+  if(!controls.isLocked) return;
+  camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+  rgt.crossVectors(fwd,camera.up).normalize();
+  const mv=new THREE.Vector3();
+  if(keys.KeyW||keys.ArrowUp) mv.add(fwd);
+  if(keys.KeyS||keys.ArrowDown) mv.sub(fwd);
+  if(keys.KeyD||keys.ArrowRight) mv.add(rgt);
+  if(keys.KeyA||keys.ArrowLeft) mv.sub(rgt);
+  if(mv.length()>0) mv.normalize().multiplyScalar(SPEED*dt);
+  const nx=camera.position.x+mv.x,nz=camera.position.z+mv.z;
+  if(canMove(nx,camera.position.z)) camera.position.x=nx;
+  if(canMove(camera.position.x,nz)) camera.position.z=nz;
+  camera.position.y=1.7;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 14. RAYCASTING E INTERACCIÓN
+// ══════════════════════════════════════════════════════════════════════════════
+const ray=new THREE.Raycaster();
+const C2=new THREE.Vector2(0,0);
+let hovered=null;
+const hslabelEl=document.getElementById('hslabel');
+const hsltextEl=document.getElementById('hsltext');
+const hsldistEl=document.getElementById('hsldist');
+const hsdistEl=document.getElementById('hsdist');
+
+function getHotspotGroup(mesh){
+  let p=mesh;
+  while(p){
+    if(p.userData&&p.userData.isHotspot) return p;
+    p=p.parent;
+  }
+  return null;
+}
+
+// Sonido sutil de hover (pop)
+let lastHoverSound=0;
+function playHoverSound(){
+  const now=performance.now();
+  if(now-lastHoverSound<180) return;
+  lastHoverSound=now;
+  if(!aud) return;
+  const o=aud.createOscillator(),g=aud.createGain();
+  o.type='sine';o.frequency.value=880;
+  g.gain.setValueAtTime(.015,aud.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,aud.currentTime+.08);
+  o.connect(g);g.connect(aud.destination);
+  o.start();o.stop(aud.currentTime+.08);
+}
+
+function checkRay(){
+  ray.setFromCamera(C2,camera);
+  // Recolectar todos los meshes de los grupos hotspot
+  const rayTargets=[];
+  hotspots.forEach(g=>{g.traverse(c=>{if(c.isMesh) rayTargets.push(c);});});
+  const hits=ray.intersectObjects(rayTargets);
+  if(hits.length>0&&hits[0].distance<6){
+    const g=getHotspotGroup(hits[0].object);
+    if(g){
+      if(hovered!==g){
+        if(hovered&&hovered.userData.hsMesh&&hovered.userData.mat){
+          hovered.userData.mat.emissiveIntensity=.85;
+          hovered.userData.hsMesh.scale.setScalar(1);
+        }
+        hovered=g;
+        if(hovered.userData.hsMesh&&hovered.userData.mat){
+          hovered.userData.mat.emissiveIntensity=1;
+        }
+        playHoverSound();
+      }
+      // Label flotante
+      hsltextEl.textContent=hovered.userData.title||'';
+      hsldistEl.textContent=Math.round(hits[0].distance)+' m';
+      hslabelEl.classList.add('show');
+      hsdistEl.textContent=Math.round(hits[0].distance)+' m — CLIC PARA ESCUCHAR';
+      document.body.classList.add('hovered');
+      return;
+    }
+  }
+  if(hovered){
+    if(hovered.userData.hsMesh&&hovered.userData.mat){
+      hovered.userData.mat.emissiveIntensity=.85;
+      hovered.userData.hsMesh.scale.setScalar(1);
+    }
+    hovered=null;
+  }
+  hslabelEl.classList.remove('show');
+  document.body.classList.remove('hovered');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 14b. SISTEMA DE NARRACIÓN DE AUDIO (SpeechSynthesis + ElevenLabs ready)
+// ══════════════════════════════════════════════════════════════════════════════
+let currentUtterance=null;
+let currentAudio=null;
+let isSpeaking=false;
+const useSpeechSynthesis=false; // Audios de ElevenLabs en carpeta audios/
+const audioboxEl=document.getElementById('audiobox');
+const abmuteBtn=document.getElementById('abmute');
+
+function stopNarration(){
+  if(currentUtterance&&window.speechSynthesis){
+    window.speechSynthesis.cancel();
+  }
+  if(currentAudio){
+    currentAudio.pause();
+    currentAudio=null;
+  }
+  isSpeaking=false;
+  audioboxEl.classList.remove('on');
+}
+
+function speakNarration(data){
+  stopNarration();
+  if(!data.narracion) return;
+  
+  // Intentar ElevenLabs primero si existe el archivo
+  if(!useSpeechSynthesis&&data.audioPath){
+    const a=new Audio(data.audioPath);
+    a.addEventListener('ended',()=>{isSpeaking=false;audioboxEl.classList.remove('on');});
+    a.addEventListener('error',()=>{
+      // Fallback a speech synthesis
+      speakWithSynthesis(data.narracion,data.acc);
+    });
+    currentAudio=a;
+    a.play().catch(()=>speakWithSynthesis(data.narracion,data.acc));
+    isSpeaking=true;
+    audioboxEl.classList.add('on');
+    audioboxEl.style.setProperty('--acc',data.acc);
+    return;
+  }
+  
+  // Speech Synthesis como default/fallback
+  speakWithSynthesis(data.narracion,data.acc);
+}
+
+function speakWithSynthesis(text,acc){
+  if(!window.speechSynthesis) return;
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='es-ES';
+  u.rate=.92;
+  u.pitch=.95;
+  // Intentar seleccionar voz en español grave
+  const voices=window.speechSynthesis.getVoices();
+  const v=voices.find(v=>v.lang.startsWith('es')&&(v.name.includes('Male')||v.name.includes('Hombre')||v.name.includes('Jorge')||v.name.includes('Diego')));
+  if(v) u.voice=v;
+  u.onend=()=>{isSpeaking=false;audioboxEl.classList.remove('on');};
+  u.onerror=()=>{isSpeaking=false;audioboxEl.classList.remove('on');};
+  currentUtterance=u;
+  window.speechSynthesis.speak(u);
+  isSpeaking=true;
+  audioboxEl.classList.add('on');
+  audioboxEl.style.setProperty('--acc',acc);
+}
+
+// Precargar voces (Chrome las carga async)
+if(window.speechSynthesis) window.speechSynthesis.getVoices();
+if(window.speechSynthesis&&window.speechSynthesis.onvoiceschanged!==undefined){
+  window.speechSynthesis.onvoiceschanged=()=>window.speechSynthesis.getVoices();
+}
+
+abmuteBtn.addEventListener('click',(e)=>{
+  e.stopPropagation();
+  stopNarration();
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 15. MODAL + STATE MACHINE (BUG FIX: pointer lock via click directo)
+// ══════════════════════════════════════════════════════════════════════════════
+const modal=document.getElementById('modal');
+const resumeEl=document.getElementById('resume');
+const pausedEl=document.getElementById('paused');
+const overlay=document.getElementById('overlay');
+let STATE='INTRO'; // INTRO | PLAYING | VIEWING | RESUME | PAUSED
+
+function openModal(data){
+  STATE='VIEWING';
+  document.body.classList.remove('playing','hovered');
+  hslabelEl.classList.remove('show');
+  modal.style.setProperty('--acc',data.acc);
+  document.getElementById('micon').textContent=data.icon;
+  document.getElementById('mtitle').textContent=data.title;
+  document.getElementById('mchap').textContent=data.chap;
+  document.getElementById('mbody').innerHTML=data.body;
+  document.getElementById('mquote').textContent=data.quote;
+  modal.classList.add('open');
+  controls.unlock();
+  // Iniciar narración automáticamente
+  speakNarration(data);
+}
+
+function closeModal(){
+  modal.classList.remove('open');
+  stopNarration();
+  // Si se cierra con ESC, el puntero ya fue liberado por el navegador → necesitamos clic para re-bloquear
+  STATE='RESUME';
+  resumeEl.classList.add('on');
+}
+
+// Cerrar con botón (clic directo → requestPointerLock funciona)
+document.getElementById('mclose').addEventListener('click',()=>{
+  modal.classList.remove('open');
+  stopNarration();
+  STATE='PLAYING';
+  document.body.classList.add('playing');
+  resumeEl.classList.remove('on');
+  controls.lock(); // ← aquí SÍ funciona (viene de evento clic)
+});
+
+// Silenciar narración desde el modal (sin cerrar)
+document.getElementById('msilence').addEventListener('click',(e)=>{
+  e.stopPropagation();
+  stopNarration();
+});
+
+// Cerrar con ESC
+document.addEventListener('keydown',e=>{
+  if(e.code==='Escape'&&STATE==='VIEWING'){closeModal();}
+});
+
+controls.addEventListener('lock',()=>{
+  STATE='PLAYING';
+  document.body.classList.add('playing');
+  pausedEl.classList.remove('on');
+  resumeEl.classList.remove('on');
+  initAudio(); // Activar audio en primer gesto de usuario
+});
+
+controls.addEventListener('error',(e)=>{
+  if(e.message==='FILE_PROTOCOL'){
+    overlay.style.display='flex';overlay.style.opacity='1';
+    alert('El navegador bloquea el acceso al mouse cuando abres archivos locales (file://).\n\nPara jugar usa un servidor local:\n• VS Code + Live Server\n• npx serve .\n• python -m http.server 8000');
+  } else if(e.message==='POINTER_LOCK_DENIED'){
+    overlay.style.display='flex';overlay.style.opacity='1';
+    alert('El navegador bloqueó el control de cámara.\nSi estás en un iframe o navegador restringido, abre la página directamente en una pestaña normal con HTTPS o localhost.');
+  }
+});
+
+controls.addEventListener('unlock',()=>{
+  if(STATE==='VIEWING') return; // modal lo gestiona
+  STATE='PAUSED';
+  document.body.classList.remove('playing','hovered');
+  pausedEl.classList.add('on');
+});
+
+// Clic global: re-bloquear desde RESUME/PAUSED, o interactuar en PLAYING
+document.addEventListener('click',e=>{
+  if(STATE==='INTRO'){
+    if(e.target.closest('#overlay')) return;
+    controls.lock();
+    return;
+  }
+  if(STATE==='RESUME'||STATE==='PAUSED'){ controls.lock(); return; }
+  if(STATE==='PLAYING'&&hovered){ openModal(hovered.userData); }
+});
+
+// Botón de inicio
+document.getElementById('start-btn').addEventListener('click',e=>{
+  e.stopPropagation();
+  if(location.protocol==='file:'){
+    alert('Para entrar al museo necesitas usar un servidor local, no abrir el archivo directamente desde el disco.\n\nOpciones rápidas:\n• VS Code: extensión "Live Server" y luego "Open with Live Server".\n• Terminal: npx serve .\n• Terminal: python -m http.server 8000');
+    return;
+  }
+  overlay.style.opacity='0';
+  setTimeout(()=>overlay.style.display='none',800);
+  controls.lock();
+});
+
+// Clicks en overlay resume/paused
+resumeEl.addEventListener('click',()=>{if(STATE==='RESUME') controls.lock();});
+pausedEl.addEventListener('click',()=>{if(STATE==='PAUSED') controls.lock();});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 15b. TOGGLE SALA 3 · ANTES / DESPUÉS
+// ══════════════════════════════════════════════════════════════════════════════
+const r3ToggleBtn=document.getElementById('r3toggle');
+const r3LblEl=document.getElementById('r3lbl');
+const r3TransEl=document.getElementById('r3trans');
+const r3TransText=document.getElementById('r3transtext');
+const r3TransSub=document.getElementById('r3transsub');
+
+function r3Toggle(){
+  if(!r3I||!r3C||r3Toggling) return; // safety: scene not ready / debounce
+  r3Toggling=true;
+  const goingDespues=r3State==='ANTES';
+  // Dramatic overlay
+  if(goingDespues){
+    r3TransText.textContent='LA RUPTURA';
+    r3TransSub.textContent='1492 · El Mundo Cambia Para Siempre';
+    r3TransEl.style.background='radial-gradient(ellipse at center,#2a0404 0%,#000 80%)';
+    r3TransText.style.color='#d43a00';
+  } else {
+    r3TransText.textContent='EL RITMO TROPICAL';
+    r3TransSub.textContent='Culturas Prehispánicas · El Equilibrio';
+    r3TransEl.style.background='radial-gradient(ellipse at center,#021a06 0%,#000 80%)';
+    r3TransText.style.color='#5cbf82';
+  }
+  r3TransEl.classList.add('show');
+  setTimeout(()=>{
+    r3State=goingDespues?'DESPUES':'ANTES';
+    r3I.visible=r3State==='ANTES';
+    r3C.visible=r3State==='DESPUES';
+    // Shift left-floor tint: green→scorched when going DESPUES
+    M.r3fL.color.set(r3State==='ANTES'?0x142210:0x1c0c04);
+    // Update button + label
+    if(r3State==='DESPUES'){
+      r3ToggleBtn.textContent='← Restaurar: Paisaje Prehispánico';
+      r3ToggleBtn.classList.add('antes');
+      r3LblEl.textContent='DESPUÉS · La Ruptura Colonial (1492)';
+      r3LblEl.style.color='#8a2010';
+    } else {
+      r3ToggleBtn.textContent='⚡ Activar: La Ruptura del Ritmo';
+      r3ToggleBtn.classList.remove('antes');
+      r3LblEl.textContent='ANTES · Paisaje Prehispánico';
+      r3LblEl.style.color='#2a6a20';
+    }
+    // Intensify audio on ruptura
+    if(aud&&r3State==='DESPUES') rGains[2].gain.linearRampToValueAtTime(.2,aud.currentTime+.4);
+    if(aud&&r3State==='ANTES')   rGains[2].gain.linearRampToValueAtTime(.09,aud.currentTime+.6);
+    r3Toggling=false;
+    r3TransEl.classList.remove('show');
+  },600);
+}
+
+r3ToggleBtn.addEventListener('click',()=>r3Toggle());
+// T key shortcut while in Room 3
+document.addEventListener('keydown',e=>{
+  if(e.code==='KeyT'&&STATE==='PLAYING'){
+    const z=camera.position.z;
+    if(z<=-46.5&&z>-64.6) r3Toggle();
+  }
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 16. HUD + ATMÓSFERA POR SALA
+// ══════════════════════════════════════════════════════════════════════════════
+const rnameEl=document.getElementById('rname');
+const d1El=document.getElementById('d1'),d2El=document.getElementById('d2'),d3El=document.getElementById('d3');
+const bannerEl=document.getElementById('banner');
+const r3HudEl=document.getElementById('r3hud');
+let lastZone='';
+
+const ROOMS_INFO={
+  R1:{name:'Sala I · El Medioevo',sub:'Capítulo 7',title:'El Medioevo y el Descanso del Saqueo',fog:0x071a0c,audIdx:0,acc:'#5cbf82'},
+  C1:{name:'Corredor · Sala I → II',sub:'',title:'',fog:0x0a1208,audIdx:0,acc:'#5cbf82'},
+  R2:{name:'Sala II · Los Renacimientos',sub:'Capítulo 8',title:'La Época de los Renacimientos',fog:0x120c02,audIdx:1,acc:'#c9a227'},
+  C2:{name:'Corredor · Sala II → III',sub:'',title:'',fog:0x0a0801,audIdx:1,acc:'#c9a227'},
+  R3:{name:'Sala III · La Conquista',sub:'Capítulo 9',title:'La Conquista como Equivocación Ambiental',fog:0x150202,audIdx:2,acc:'#d43a00'},
+};
+
+function getZone(z){
+  if(z>-9) return 'R1';
+  if(z>-19) return 'C1';
+  if(z>-37) return 'R2';
+  if(z>-47) return 'C2';
+  return 'R3';
+}
+
+function updateHUD(z){
+  const zone=getZone(z);
+  const info=ROOMS_INFO[zone];
+  rnameEl.textContent=info.name;
+  [d1El,d2El,d3El].forEach(d=>d.classList.remove('on'));
+  if(zone==='R1') d1El.classList.add('on');
+  if(zone==='R2') d2El.classList.add('on');
+  if(zone==='R3') d3El.classList.add('on');
+  document.documentElement.style.setProperty('--room-acc',info.acc);
+  r3HudEl.classList[zone==='R3'?'add':'remove']('on');
+
+  if(zone!==lastZone){
+    lastZone=zone;
+    scene.fog.color.set(info.fog);
+    setRoomAudio(info.audIdx);
+    if(info.sub){
+      document.getElementById('bsub').textContent=info.sub;
+      document.getElementById('btitle').textContent=info.title;
+      bannerEl.classList.add('show');
+      clearTimeout(bannerEl._t);
+      bannerEl._t=setTimeout(()=>bannerEl.classList.remove('show'),3500);
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 17. LOOP DE ANIMACIÓN
+// ══════════════════════════════════════════════════════════════════════════════
+let prev=performance.now(),lastRay=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const now=performance.now();
+  const dt=Math.min((now-prev)/1000,.05);
+  prev=now;
+  const t=now*.001;
+
+  updateMovement(dt);
+  if(STATE==='PLAYING' && now-lastRay>80){ lastRay=now; checkRay(); }
+  updateHUD(camera.position.z);
+
+  // Ganado pisoteando el suelo (activo en estado DESPUÉS)
+  if(r3State==='DESPUES'&&cattleGroups.length){
+    cattleGroups.forEach((g,i)=>{
+      g.position.y=0.07*Math.abs(Math.sin(t*5.2+i*1.9));
+    });
+  }
+
+  // Parpadeo de antorchas
+  torches.forEach((tc,i)=>{
+    const fi=tc.base*(1+.13*Math.sin(t*4.7+i*1.5)+.08*Math.sin(t*13+i*2.3));
+    tc.l.intensity=fi;tc.flame.position.copy(tc.l.position);
+  });
+
+  // Pulso de hotspots (solo la esfera y el halo, no el pedestal)
+  hotspots.forEach((h,i)=>{
+    const p=.85+.15*Math.sin(t*2.8+i*.7);
+    const op=.7+.3*Math.sin(t*2+i*.9);
+    if(h.userData.hsMesh){
+      h.userData.hsMesh.scale.setScalar(p);
+      if(h.userData.mat) h.userData.mat.opacity=op;
+    }
+    if(h.userData.haloMesh){
+      h.userData.haloMesh.scale.setScalar(p);
+      h.userData.haloMesh.material.opacity=.35+.15*Math.sin(t*2+i*.9);
+    }
+    // Efecto hover: escalar ligeramente el objeto representativo
+    if(h.userData.repr){
+      const isHovered=(hovered===h);
+      const targetScale=isHovered?1.15:1;
+      h.userData.repr.scale.lerp(new THREE.Vector3(targetScale,targetScale,targetScale),.08);
+    }
+  });
+
+  // Partículas
+  ptSystems.forEach(ps=>{
+    const p=ps.geo.attributes.position.array;
+    for(let i=0;i<ps.vel.length;i++){
+      p[i*3]+=ps.vel[i].x;p[i*3+1]+=ps.vel[i].y;p[i*3+2]+=ps.vel[i].z;
+      if(p[i*3+1]>4.9){p[i*3+1]=0;p[i*3]=(Math.random()-.5)*ps.spread;p[i*3+2]=ps.zc+(Math.random()-.5)*ps.spread;}
+      if(Math.abs(p[i*3])>ps.spread/2||Math.abs(p[i*3+2]-ps.zc)>ps.spread/2){p[i*3+2]=ps.zc+(Math.random()-.5)*ps.spread;}
+    }
+    ps.geo.attributes.position.needsUpdate=true;
+  });
+
+  // Balanza oscilante
+  if(balance&&balance.children[1])balance.children[1].rotation.z=-.2+.03*Math.sin(t);
+
+  R.render(scene,camera);
+}
+animate();
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 18. RESIZE
+// ══════════════════════════════════════════════════════════════════════════════
+let resizeT;
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeT);
+  resizeT=setTimeout(()=>{
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    R.setSize(innerWidth,innerHeight);
+  },150);
+});
+</script>
+</body>
+</html>

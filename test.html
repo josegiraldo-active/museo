@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Diagnóstico Museo 3D</title>
+<style>
+body{background:#020808;color:#5cbf82;font-family:Georgia,serif;padding:2rem;line-height:1.7}
+h1{color:#f4e8c1}
+.pass{color:#5cbf82}.fail{color:#d43a00}
+pre{background:rgba(255,255,255,.05);padding:1rem;border-radius:6px;overflow:auto}
+button{padding:.6rem 1.2rem;background:transparent;border:1px solid #5cbf82;color:#5cbf82;cursor:pointer;font-family:Georgia,serif;margin-top:1rem}
+</style>
+</head>
+<body>
+<h1>Diagnóstico de Carga — Museo 3D</h1>
+<div id="out"></div>
+<button onclick="location.href='index.html'">Ir al Museo</button>
+<script>
+const out=document.getElementById('out');
+function log(msg,ok){
+  const d=document.createElement('div');
+  d.innerHTML=(ok?'<span class="pass">✔</span>':'<span class="fail">✘</span>')+' '+msg;
+  out.appendChild(d);
+}
+
+log('Navegador: '+navigator.userAgent, true);
+
+// 1. ES Modules
+const hasModules='noModule' in HTMLScriptElement.prototype;
+log('Soporte ES Modules: '+(hasModules?'Sí':'No'), hasModules);
+
+// 2. Import Maps
+const hasImportMap=HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap');
+log('Soporte Import Maps: '+(hasImportMap?'Sí':'No'), hasImportMap);
+
+// 3. WebGL
+const canvas=document.createElement('canvas');
+const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
+log('WebGL: '+(gl?'Disponible':'No disponible'), !!gl);
+if(gl) log('WebGL Renderer: '+gl.getParameter(gl.RENDERER), true);
+
+// 4. Cargar Three.js desde CDN
+log('Intentando cargar Three.js r180 desde CDN...', true);
+import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js')
+  .then(m=>{
+    log('Three.js cargado. Versión en objeto: '+(m.REVISION||'desconocida'), true);
+  })
+  .catch(e=>{
+    log('Error cargando Three.js: '+e.message, false);
+  });
+
+// 5. Cargar módulo local
+log('Intentando cargar src/main.js como módulo...', true);
+import('./src/main.js')
+  .then(()=>log('src/main.js cargado correctamente.', true))
+  .catch(e=>{
+    log('Error cargando src/main.js: '+e.message, false);
+    const pre=document.createElement('pre');
+    pre.textContent=e.stack||'';
+    out.appendChild(pre);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Prueba Three.js</title>
+<style>body{margin:0;background:#000;color:#fff;font-family:sans-serif}#info{padding:1rem}</style>
+</head>
+<body>
+<div id="info">Cargando Three.js...</div>
+<canvas id="c"></canvas>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+  const info = document.getElementById('info');
+  try {
+    const THREE = await import('three');
+    info.textContent = 'Three.js '+THREE.REVISION+' cargado. Creando escena...';
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({canvas: document.getElementById('c')});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const geometry = new THREE.BoxGeometry();
+    const material = new THREE.MeshStandardMaterial({color: 0x00ff00});
+    const cube = new THREE.Mesh(geometry, material);
+    scene.add(cube);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+    const dl = new THREE.DirectionalLight(0xffffff, 1);
+    dl.position.set(1,1,1); scene.add(dl);
+
+    camera.position.z = 5;
+    info.innerHTML = '<span style="color:#5cbf82">Todo funciona. Si ves un cubo verde girando, tu navegador y conexión son compatibles.</span>';
+
+    function animate(){
+      requestAnimationFrame(animate);
+      cube.rotation.x += 0.01;
+      cube.rotation.y += 0.01;
+      renderer.render(scene, camera);
+    }
+    animate();
+  } catch(e) {
+    info.innerHTML = '<span style="color:#d43a00">ERROR: '+e.message+'</span><pre>'+(e.stack||'')+'</pre>';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Tierra que se Agota · Museo Interactivo Ambiental</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+/* ================================================
+   VARIABLES & RESET
+================================================ */
+:root {
+  --vp: #0a1a0e;
+  --vb: #1a4d2e;
+  --vm: #2d8a4e;
+  --vc: #5cbf82;
+  --do: #7a5c1a;
+  --dm: #c9a227;
+  --dc: #f0c040;
+  --rt: #5c1500;
+  --rm: #a02800;
+  --rc: #d43a00;
+  --parch: #f4e8c1;
+  --dark: #050a07;
+  --tl: #e8dfc0;
+  --td: #8a8070;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--dark);color:var(--tl);font-family:'EB Garamond',Georgia,serif;font-size:18px;line-height:1.7;overflow-x:hidden}
+
+/* ================================================
+   HEALTH BAR (soil meter fixed widget)
+================================================ */
+#soil-meter{
+  position:fixed;top:70px;right:20px;z-index:999;
+  background:rgba(5,10,7,.85);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.1);border-radius:4px;
+  padding:.6rem 1rem;min-width:140px;
+}
+.sm-label{font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.2em;color:var(--td);text-transform:uppercase;margin-bottom:.4rem}
+.sm-track{height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+.sm-fill{height:100%;width:100%;border-radius:3px;transition:width 1s ease,background 1s ease;background:var(--vc)}
+.sm-text{font-size:.65rem;color:var(--td);margin-top:.3rem;font-style:italic}
+
+/* ================================================
+   NAV
+================================================ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:.8rem 2rem;
+  background:rgba(5,10,7,.9);backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(200,160,40,.15);
+}
+.nav-logo{font-family:'Cinzel',serif;font-size:.8rem;color:var(--dm);letter-spacing:.2em;text-transform:uppercase}
+.nav-links{display:flex;gap:1.5rem;list-style:none}
+.nav-links a{color:var(--td);text-decoration:none;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-family:'Cinzel',serif;transition:color .3s}
+.nav-links a:hover{color:var(--dm)}
+@media(max-width:720px){.nav-links{display:none}#soil-meter{display:none}}
+
+/* ================================================
+   HERO
+================================================ */
+#hero{position:relative;height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden}
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.hero-content{position:relative;z-index:1;max-width:860px;padding:2rem}
+.hero-eyebrow{font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.3em;color:var(--dm);text-transform:uppercase;margin-bottom:1.5rem;opacity:0;animation:fiu .9s ease forwards .5s}
+.hero-title{font-family:'Cinzel',serif;font-size:clamp(2.5rem,7vw,5.5rem);font-weight:900;line-height:1.05;color:var(--parch);text-shadow:0 0 80px rgba(200,162,40,.25);margin-bottom:1.5rem;opacity:0;animation:fid .9s ease forwards .8s}
+.hero-title span{color:var(--vc)}
+.hero-sub{font-size:clamp(.95rem,2vw,1.15rem);color:var(--td);font-style:italic;max-width:680px;margin:0 auto 2.5rem;opacity:0;animation:fiu .9s ease forwards 1.1s}
+.hero-cta{display:inline-block;padding:.9rem 2.5rem;border:1px solid var(--dm);color:var(--dm);font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;background:transparent;transition:all .3s;cursor:pointer;opacity:0;animation:fiu .9s ease forwards 1.4s}
+.hero-cta:hover{background:var(--dm);color:var(--dark)}
+.scroll-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);z-index:1;animation:bounce 2s ease-in-out infinite}
+.scroll-hint span{display:block;width:1px;height:50px;background:linear-gradient(180deg,var(--dm),transparent);margin:0 auto}
+.scroll-hint p{font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.3em;color:var(--td);text-transform:uppercase;margin-bottom:.5rem}
+
+/* ================================================
+   QUESTION
+================================================ */
+#question{min-height:65vh;display:flex;align-items:center;justify-content:center;padding:5rem 2rem;background:linear-gradient(180deg,var(--dark) 0%,var(--vp) 100%)}
+.q-wrap{max-width:860px;text-align:center}
+.q-label{font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.35em;color:var(--vc);text-transform:uppercase;margin-bottom:2.5rem}
+.big-q{font-size:clamp(1.2rem,2.8vw,1.9rem);font-style:italic;line-height:1.65;color:var(--parch);position:relative;padding:0 1.5rem}
+.big-q::before,.big-q::after{content:'\201C';font-family:'Cinzel',serif;font-size:5em;color:var(--vc);opacity:.2;position:absolute;line-height:0}
+.big-q::before{top:.4em;left:-.1em}
+.big-q::after{content:'\201D';bottom:-.5em;right:-.1em}
+.q-author{margin-top:2rem;font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.2em;color:var(--td);text-transform:uppercase}
+
+/* ================================================
+   TIMELINE
+================================================ */
+#timeline{padding:5rem 2rem 4rem;background:var(--vp);overflow-x:auto}
+.tl-title{font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.35em;color:var(--dm);text-transform:uppercase;text-align:center;margin-bottom:4rem}
+.tl-track{position:relative;min-width:800px;max-width:1100px;margin:0 auto;padding:3rem 0}
+.tl-line{position:absolute;top:50%;left:5%;right:5%;height:2px;background:linear-gradient(90deg,var(--vc) 0%,var(--dm) 55%,var(--rc) 100%);transform:translateY(-50%)}
+.tl-events{display:flex;justify-content:space-around;position:relative}
+.tl-event{display:flex;flex-direction:column;align-items:center;gap:.6rem;cursor:pointer;transition:transform .3s}
+.tl-event:hover{transform:translateY(-6px)}
+.tl-dot{width:14px;height:14px;border-radius:50%;border:2px solid;background:var(--dark);transition:all .3s;position:relative}
+.tl-dot::after{content:'';position:absolute;inset:-4px;border-radius:50%;opacity:0;transition:opacity .3s}
+.tl-event:hover .tl-dot::after{opacity:.2;background:currentColor}
+.dot-v{border-color:var(--vc);color:var(--vc)}
+.dot-d{border-color:var(--dm);color:var(--dm)}
+.dot-r{border-color:var(--rc);color:var(--rc)}
+.tl-date{font-family:'Cinzel',serif;font-size:.62rem;color:var(--td)}
+.tl-name{font-size:.82rem;color:var(--tl);text-align:center;max-width:110px;line-height:1.4}
+
+/* ================================================
+   DIVIDERS
+================================================ */
+.section-div{width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent)}
+
+/* ================================================
+   HALLS
+================================================ */
+.hall{min-height:100vh;padding:7rem 2rem 5rem;position:relative}
+#hall-1{background:radial-gradient(ellipse at 20% 30%,rgba(26,77,46,.4) 0%,var(--dark) 65%)}
+#hall-1::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232d8a4e' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");pointer-events:none}
+#hall-2{background:radial-gradient(ellipse at 80% 30%,rgba(122,92,26,.35) 0%,#080500 65%)}
+#hall-3{background:radial-gradient(ellipse at 50% 20%,rgba(92,21,0,.5) 0%,#050100 65%)}
+
+.hall-hdr{max-width:800px;margin:0 auto 5rem;text-align:center}
+.hall-num{font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.45em;color:var(--td);text-transform:uppercase;margin-bottom:.4rem}
+.hall-period{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.2em;margin-bottom:1.5rem}
+#hall-1 .hall-period{color:var(--vc)}
+#hall-2 .hall-period{color:var(--dm)}
+#hall-3 .hall-period{color:var(--rc)}
+.hall-title{font-family:'Cinzel',serif;font-size:clamp(1.9rem,5vw,3.5rem);font-weight:600;line-height:1.15;color:var(--parch);margin-bottom:1.5rem}
+.hall-sub{font-size:1.05rem;font-style:italic;color:var(--td);line-height:1.7}
+
+/* ================================================
+   EXHIBIT CARDS (3D FLIP)
+================================================ */
+.exhibits-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.8rem;max-width:1180px;margin:0 auto}
+.ex-card{perspective:1200px;height:380px;cursor:pointer}
+.ex-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.4,0,.2,1)}
+.ex-card.flipped .ex-inner{transform:rotateY(180deg)}
+.ex-front,.ex-back{position:absolute;inset:0;backface-visibility:hidden;border-radius:3px;padding:1.8rem;display:flex;flex-direction:column;justify-content:flex-end}
+
+.ex-front{background:rgba(255,255,255,.025);overflow:hidden;transition:border-color .3s}
+#hall-1 .ex-front{border:1px solid rgba(92,191,130,.15)}
+#hall-1 .ex-card:hover .ex-front{border-color:rgba(92,191,130,.35)}
+#hall-2 .ex-front{border:1px solid rgba(201,162,39,.15)}
+#hall-2 .ex-card:hover .ex-front{border-color:rgba(201,162,39,.35)}
+#hall-3 .ex-front{border:1px solid rgba(212,58,0,.15)}
+#hall-3 .ex-card:hover .ex-front{border-color:rgba(212,58,0,.35)}
+
+.ex-back{transform:rotateY(180deg);background:rgba(8,12,10,.97);border:1px solid rgba(255,255,255,.08);flex-direction:column;justify-content:flex-start;overflow-y:auto}
+.ex-flip-hint{position:absolute;top:1rem;right:1rem;font-size:.6rem;color:var(--td);letter-spacing:.1em;text-transform:uppercase;transition:color .3s}
+.ex-card:hover .ex-flip-hint{color:var(--dm)}
+.ex-icon{font-size:3.2rem;margin-bottom:1.2rem;display:block;filter:drop-shadow(0 0 12px rgba(92,191,130,.3))}
+#hall-2 .ex-icon{filter:drop-shadow(0 0 12px rgba(201,162,39,.3))}
+#hall-3 .ex-icon{filter:drop-shadow(0 0 12px rgba(212,58,0,.3))}
+.ex-num{font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.3em;color:var(--td);text-transform:uppercase;margin-bottom:.4rem}
+.ex-title{font-family:'Cinzel',serif;font-size:1rem;color:var(--parch);margin-bottom:.8rem;line-height:1.3}
+.ex-teaser{font-size:.85rem;color:var(--td);font-style:italic}
+
+.back-title{font-family:'Cinzel',serif;font-size:.95rem;margin-bottom:1rem}
+#hall-1 .back-title{color:var(--vc)}
+#hall-2 .back-title{color:var(--dm)}
+#hall-3 .back-title{color:#ff6e40}
+.back-body{font-size:.88rem;line-height:1.75;color:var(--tl)}
+.back-body em{font-style:italic;color:var(--parch)}
+.back-body+.back-body{margin-top:.9rem}
+.back-quote{margin-top:1.2rem;padding:.9rem 1rem;font-style:italic;font-size:.82rem;line-height:1.6;border-left:2px solid}
+#hall-1 .back-quote{border-color:var(--vc);color:var(--vc)}
+#hall-2 .back-quote{border-color:var(--dm);color:var(--dc)}
+#hall-3 .back-quote{border-color:var(--rc);color:#ff7043}
+.back-close{margin-top:1.2rem;font-family:'Cinzel',serif;font-size:.6rem;color:var(--td);letter-spacing:.2em;text-transform:uppercase}
+
+/* ================================================
+   HALL INSIGHT BLOCK
+================================================ */
+.hall-insight{max-width:780px;margin:5rem auto 0;text-align:center;padding:2.5rem}
+.insight-rule{width:50px;height:2px;margin:0 auto 2rem}
+#hall-1 .insight-rule{background:var(--vc)}
+#hall-2 .insight-rule{background:var(--dm)}
+#hall-3 .insight-rule{background:var(--rc)}
+.insight-text{font-size:1.2rem;font-style:italic;line-height:1.75;color:var(--parch)}
+.insight-text em{font-style:normal;color:var(--vc)}
+#hall-2 .insight-text em{color:var(--dc)}
+#hall-3 .insight-text em{color:#ff7043}
+.insight-src{margin-top:1.5rem;font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.2em;color:var(--td);text-transform:uppercase}
+
+/* ================================================
+   TRANSITIONS BETWEEN HALLS
+================================================ */
+.tr-panel{min-height:22vh;display:flex;align-items:center;justify-content:center;padding:3rem 2rem;position:relative;overflow:hidden}
+.tr-1{background:linear-gradient(180deg,#0a1a0e 0%,#0a0700 100%)}
+.tr-2{background:linear-gradient(180deg,#0a0700 0%,#080100 100%)}
+.tr-text{font-family:'Cinzel',serif;font-size:clamp(.95rem,2.5vw,1.3rem);color:var(--td);letter-spacing:.05em;text-align:center;max-width:680px;line-height:1.7}
+.tr-text em{font-style:normal}
+
+/* ================================================
+   DATA VIZ — POPULATION BARS
+================================================ */
+.dataviz{background:rgba(0,0,0,.35);border:1px solid rgba(201,162,39,.18);border-radius:3px;padding:2rem;max-width:560px;margin:3.5rem auto 0}
+.dv-title{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.22em;color:var(--dm);text-transform:uppercase;margin-bottom:2rem;text-align:center}
+.bar-chart{display:flex;align-items:flex-end;justify-content:center;gap:3rem;height:140px}
+.bar-item{display:flex;flex-direction:column;align-items:center;gap:.5rem}
+.bar{width:56px;border-radius:2px 2px 0 0;transition:height 1.6s cubic-bezier(.4,0,.2,1)}
+.bar-1{background:linear-gradient(180deg,var(--vc),var(--vb))}
+.bar-2{background:linear-gradient(180deg,var(--dm),var(--do))}
+.bar-3{background:linear-gradient(180deg,var(--rc),var(--rt))}
+.bar-val{font-family:'Cinzel',serif;font-size:.88rem;color:var(--parch)}
+.bar-lbl{font-size:.72rem;color:var(--td);text-align:center;line-height:1.4}
+.dv-note{text-align:center;margin-top:1.5rem;font-size:.78rem;color:var(--td);font-style:italic}
+
+/* ================================================
+   COLOMBIA MIRROR
+================================================ */
+#colombia{min-height:80vh;padding:6rem 2rem;background:linear-gradient(180deg,#080100 0%,#050505 100%);display:flex;align-items:center}
+.col-wrap{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start}
+@media(max-width:700px){.col-wrap{grid-template-columns:1fr;gap:2rem}}
+.col-label{font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.35em;color:var(--rc);text-transform:uppercase;margin-bottom:.8rem}
+.col-title{font-family:'Cinzel',serif;font-size:clamp(1.6rem,4vw,2.6rem);color:var(--parch);line-height:1.2;margin-bottom:2rem}
+.col-text{font-size:.97rem;line-height:1.8;color:var(--td);margin-bottom:1.2rem}
+.parallels{display:flex;flex-direction:column;gap:1rem}
+.par-item{display:grid;grid-template-columns:1fr auto 1fr;gap:.8rem;padding:1rem;border:1px solid rgba(255,255,255,.05);border-radius:2px;align-items:center}
+.par-then{font-size:.82rem;color:var(--td);font-style:italic;line-height:1.5}
+.par-then strong{display:block;color:var(--dm);font-style:normal;font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.1em;margin-bottom:.3rem}
+.par-arrow{color:var(--rc);font-size:1.1rem;text-align:center}
+.par-now{font-size:.82rem;color:var(--tl);line-height:1.5}
+.par-now strong{display:block;color:var(--rc);font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.1em;margin-bottom:.3rem}
+
+/* ================================================
+   FINALE
+================================================ */
+#finale{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6rem 2rem;background:radial-gradient(ellipse at center,#1a0500 0%,#040404 70%);position:relative;overflow:hidden}
+#finale-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.45;pointer-events:none}
+.finale-content{position:relative;z-index:1;max-width:780px}
+.finale-label{font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.4em;color:var(--dm);text-transform:uppercase;margin-bottom:2rem}
+.finale-metaphor{font-family:'Cinzel',serif;font-size:clamp(1.5rem,4.5vw,3rem);color:var(--parch);line-height:1.3;margin-bottom:2rem}
+.finale-metaphor em{color:var(--dm);font-style:normal}
+.finale-text{font-size:1.05rem;color:var(--td);line-height:1.85;font-style:italic;max-width:680px;margin:0 auto}
+.finale-credits{margin-top:4rem;font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.15em;color:rgba(130,110,80,.6);text-transform:uppercase;line-height:2}
+
+/* ================================================
+   UTILITY — SCROLL REVEAL
+================================================ */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .85s ease,transform .85s ease}
+.rv.vis{opacity:1;transform:translateY(0)}
+.rv-delay-1{transition-delay:.1s}
+.rv-delay-2{transition-delay:.2s}
+.rv-delay-3{transition-delay:.3s}
+.rv-delay-4{transition-delay:.4s}
+
+/* ================================================
+   KEYFRAMES
+================================================ */
+@keyframes fiu{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fid{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">La Tierra que se Agota · Museo Ambiental</div>
+  <ul class="nav-links">
+    <li><a href="#hall-1">Sala I · Medioevo</a></li>
+    <li><a href="#hall-2">Sala II · Renacimientos</a></li>
+    <li><a href="#hall-3">Sala III · Crisis</a></li>
+    <li><a href="#colombia">El Espejo</a></li>
+  </ul>
+</nav>
+
+<!-- SOIL HEALTH METER -->
+<div id="soil-meter">
+  <p class="sm-label">Salud del Suelo</p>
+  <div class="sm-track"><div class="sm-fill" id="soil-fill"></div></div>
+  <p class="sm-text" id="soil-text">Tierra en reposo</p>
+</div>
+
+<!-- ==============================
+     HERO
+============================== -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-content">
+    <p class="hero-eyebrow">Ángel Maya · La Fragilidad Ambiental de la Cultura · Cap. 7, 8 y 9</p>
+    <h1 class="hero-title">La Tierra<br>que se <span>Agota</span></h1>
+    <p class="hero-sub">Un museo interactivo sobre el hilo ambiental que atraviesa el Medioevo, los Renacimientos y la Crisis del siglo XIV</p>
+    <a href="#question" class="hero-cta">Entrar al Museo</a>
+  </div>
+  <div class="scroll-hint">
+    <p>Desplaza</p>
+    <span></span>
+  </div>
+</section>
+
+<!-- ==============================
+     THE QUESTION
+============================== -->
+<section id="question">
+  <div class="q-wrap rv">
+    <p class="q-label">El Hilo Conductor · Pregunta Central</p>
+    <p class="big-q">
+      ¿Por qué el Medioevo significó un relativo descanso del saqueo ecológico
+      y cómo el Renacimiento reactivó la presión sobre los sistemas naturales?
+    </p>
+    <p class="q-author">— Ángel Maya · La Fragilidad Ambiental de la Cultura</p>
+  </div>
+</section>
+
+<!-- ==============================
+     TIMELINE
+============================== -->
+<section id="timeline">
+  <p class="tl-title">Línea del Tiempo Ambiental · Siglos V — XIV</p>
+  <div class="tl-track">
+    <div class="tl-line"></div>
+    <div class="tl-events">
+      <div class="tl-event rv" onclick="location.href='#hall-1'">
+        <div class="tl-dot dot-v"></div>
+        <span class="tl-date">S. IV–V</span>
+        <span class="tl-name">Caída del Imperio Romano</span>
+      </div>
+      <div class="tl-event rv rv-delay-1" onclick="location.href='#hall-1'">
+        <div class="tl-dot dot-v"></div>
+        <span class="tl-date">S. V–XI</span>
+        <span class="tl-name">Medioevo · Descanso del Saqueo</span>
+      </div>
+      <div class="tl-event rv rv-delay-2" onclick="location.href='#hall-2'">
+        <div class="tl-dot dot-d"></div>
+        <span class="tl-date">S. XI–XII</span>
+        <span class="tl-name">Revolución Agrícola Medieval</span>
+      </div>
+      <div class="tl-event rv rv-delay-3" onclick="location.href='#hall-2'">
+        <div class="tl-dot dot-d"></div>
+        <span class="tl-date">S. XII–XIII</span>
+        <span class="tl-name">Burguesía · 46→73 millones</span>
+      </div>
+      <div class="tl-event rv rv-delay-4" onclick="location.href='#hall-3'">
+        <div class="tl-dot dot-r"></div>
+        <span class="tl-date">S. XIV</span>
+        <span class="tl-name">Crisis · Hambre y Peste Negra</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-div"></div>
+
+<!-- ==============================
+     HALL I: MEDIOEVO
+============================== -->
+<section id="hall-1" class="hall" data-soil="85" data-soil-text="Tierra en reposo">
+  <div class="hall-hdr rv">
+    <p class="hall-num">Sala I de III</p>
+    <p class="hall-period">Siglos V — XI · Europa Medieval</p>
+    <h2 class="hall-title">El Medioevo<br>y el Descanso del Saqueo</h2>
+    <p class="hall-sub">La caída de Roma no fue solo política. Fue también el colapso de una máquina extractiva. La tierra, exhausta, tomó un breve respiro que no pidió.</p>
+  </div>
+
+  <div class="exhibits-grid">
+
+    <div class="ex-card rv" onclick="this.classList.toggle('flipped')">
+      <div class="ex-inner">
+        <div class="ex-front">
+          <span class="ex-flip-hint">↻ Clic para revelar</span>
+          <span class="ex-icon">🏛️</span>
+          <p class="ex-num">Exhibición 1 · 1</p>
+          <h3 class="ex-title">La Máquina que se Rompió</h3>
+          <p class="ex-teaser">El Imperio Romano como sistema de extracción ecológica sin retorno</p>
+        </div>
+        <div class="ex-back">
+          <h3 class="back-title">La Máquina Extractiva Romana</h3>
+          <p class="back-body">Roma no cayó únicamente por invasiones bárbaras. Cayó también porque había <em>agotado su base material</em>. La explotación intensiva de tierras agrícolas, la deforestación para construcción y carbón vegetal, y el uso de mano de obra esclava como sustituto de innovación tecnológica crearon una máquina extractiva sin mecanismos de recuperación.</p>
+          <p class="back-body">Cuando esa máquina se rompió —con el feudalismo fragmentando las grandes haciendas— la presión sobre los ecosistemas disminuyó. No por voluntad ecológica, sino por <em>colapso sistémico</em>.</p>
+          <div class="back-quote">"La forma en que una sociedad se organiza y usa la tecnología impacta directamente el ambiente. En el caso de Roma, la explotación intensa de la tierra terminó debilitando todo el sistema."<br><em>— Ángel Maya</em></div>
+          <p class="back-close">↺ Clic para cerrar</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ex-card rv rv-delay-1" onclick="this.classList.toggle('flipped')">
+      <div class="ex-inner">
+        <div class="ex-front">
+          <span class="ex-flip-hint">↻ Clic para revelar</span>
+          <span class="ex-icon">🌲</span>
+          <p class="ex-num">Exhibición 1 · 2</p>
+          <h3 class="ex-title">El Bosque que Regresó</h3>
+          <p class="ex-teaser">La regeneración ecológica involuntaria del Medioevo temprano</p>
+        </div>
+        <div class="ex-back">
+          <h3 class="back-title">Regeneración en la Oscuridad</h3>
+          <p class="back-body">Con la fragmentación del Imperio, las grandes villas agrícolas romanas se desintegraron. El comercio cayó. La población disminuyó. Y en ese vacío de actividad humana, <em>los bosques comenzaron a recuperarse</em>.</p>
+          <p class="back-body">No fue una política ambiental consciente. Fue el resultado accidental de una civilización que había consumido demasiado y se encontraba en retirada. Los pueblos germánicos que llegaron traían técnicas agrícolas menos intensivas y vivían <em>más integrados con los bosques</em> que explotaban.</p>
+          <div class="back-quote">"El Medioevo significó un relativo descanso del saqueo: no por elección ecológica, sino porque el saqueo anterior había llevado al colapso del sistema que lo sustentaba."</div>
+          <p class="back-close">↺ Clic para cerrar</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ex-card rv rv-delay-2" onclick="this.classList.toggle('flipped')">
+      <div class="ex-inner">
+        <div class="ex-front">
+          <span class="ex-flip-hint">↻ Clic para revelar</span>
+          <span class="ex-icon">⚔️</span>
+          <p class="ex-num">Exhibición 1 · 3</p>
+          <h3 class="ex-title">El Feudalismo y la Tierra</h3>
+          <p class="ex-teaser">¿Freno ecológico o semilla de la próxima crisis?</p>
+        </div>
+        <div class="ex-back">
+          <h3 class="back-title">El Feudalismo: ¿Freno o Semilla?</h3>
+          <p class="back-body">El feudalismo reorganizó la producción en torno a señoríos rurales autoabastecidos. Esto redujo la escala de extracción en comparación con las latifundias romanas, pero <em>no detuvo la transformación del paisaje</em>.</p>
+          <p class="back-body">La agricultura feudal siguió talando bosques, aunque a ritmo más lento. La tecnología era limitada y la población reducida. Pero ya se sembraban las semillas de lo que vendría: las <em>grandes roturaciones</em> que desde el siglo XI transformarían el continente.</p>
+          <div class="back-quote">"La expansión agrícola con la tala de bosques fue algo que cambió todo el paisaje: fue el inicio de una intervención masiva sobre la naturaleza."</div>
+          <p class="back-close">↺ Clic para cerrar</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="hall-insight rv">
+    <div class="insight-rule"></div>
+    <p class="insight-text">"El Medioevo no preservó la naturaleza por sabiduría. La preservó por <em>incapacidad</em>. La máquina extractiva de Roma se rompió, y en ese silencio involuntario, la tierra respiró por primera vez en siglos."</p>
+    <p class="insight-src">Síntesis — Capítulo 7 · Ángel Maya</p>
+  </div>
+</section>
+
+<!-- TRANSITION 1→2 -->
+<div class="tr-panel tr-1">
+  <p class="tr-text rv">Pero ese respiro fue breve. Desde el siglo XI, una nueva fuerza comenzaba a despertar: <em style="color:var(--dm)">el mercado</em>, la burguesía, y la necesidad urgente de <em style="color:var(--dm)">desacralizar la naturaleza</em> para poder usarla sin culpa.</p>
+</div>
+
+<!-- ==============================
+     HALL II: LOS RENACIMIENTOS
+============================== -->
+<section id="hall-2" class="hall" data-soil="45" data-soil-text="Suelo bajo presión">
+  <div class="hall-hdr rv">
+    <p class="hall-num">Sala II de III</p>
+    <p class="hall-period">Siglos XII — XIV · Europa Occidental</p>
+    <h2 class="hall-title">La Época de<br>los Renacimientos</h2>
+    <p class="hall-sub">La burguesía no solo necesitaba mercados. Necesitaba una nueva forma de mirar la naturaleza: no como algo sagrado, sino como algo <em>conquistable y calculable</em>.</p>
+  </div>
+
+  <div class="exhibits-grid">
+
+    <div class="ex-card rv" onclick="this.classList.toggle('flipped')">
+      <div class="ex-inner">
+        <div class="ex-front">
+          <span class="ex-flip-hint">↻ Clic para revelar</span>
+          <span class="ex-icon">⚖️</span>
+          <p class="ex-num">Exhibición 2 · 1</p>
+          <h3 class="ex-title">La Desacralización de la Naturaleza</h3>
+          <p class="ex-teaser">Cuando el bosque dejó de ser divino y se convirtió en recurso</p>
+        </div>
+        <div class="ex-back">
+          <h3 class="back-title">De lo Sagrado a lo Técnico</h3>
+          <p class="back-body">La gran revolución del Renacimiento no fue artística ni científica en primer término: fue <em>filosófica y simbólica</em>. La burguesía necesitó construir una racionalidad que "desacralizara" la naturaleza.</p>
+          <p class="back-body">Si la naturaleza era divina, no podía ser explotada sin consecuencias morales. Pero si era simplemente un conjunto de recursos —medibles, calculables, apropiables— entonces el comercio y la acumulación de capital tenían justificación. El <em>derecho y la ciencia racional</em> fueron los instrumentos de esa transformación simbólica.</p>
+          <div class="back-quote">"La burguesía necesitó crear una racionalidad que desacralizara la naturaleza, viéndola ya no como algo divino sino como un objeto de dominio técnico para la acumulación de capital."<br><em>— Ángel Maya</em></div>
+          <p class="back-close">↺ Clic para cerrar</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ex-card rv rv-delay-1" onclick="this.classList.toggle('flipped')">
+      <div class="ex-inner">
+        <div class="ex-front">
+          <span class="ex-flip-hint">↻ Clic para revelar</span>
+          <span class="ex-icon">🌾</span>
+          <p class="ex-num">Exhibición 2 · 2</p>
+          <h3 class="ex-title">La Revolución del Arado</h3>
+          <p class="ex-teaser">La tecnología que prometía abundancia y entregó agotamiento</p>
+        </div>
+        <div class="ex-back">
+          <h3 class="back-title">El Arado de Ruedas y la Trampa Tecnológica</h3>
+          <p class="back-body">Dos innovaciones transformaron la agricultura medieval: el <em>arado de ruedas</em> con vertedera y la <em>rotación trienal de cultivos</em>. Juntas, permitieron romper suelos más duros y mantener parcialmente la fertilidad.</p>
+          <p class="back-body">Pero generaron un efecto paradójico: al aumentar la productividad, permitieron alimentar más población, lo que aumentó la demanda de tierras nuevas, acelerando la deforestación. La tecnología que parecía solucionar el problema <em>amplificaba la presión sobre los ecosistemas</em>. La solución era la semilla del siguiente problema.</p>
+          <div class="back-quote">"Aunque aumentaron la producción, terminaron por ignorar los límites biológicos de los ecosistemas, provocando que la tierra se 'cansara' por la explotación intensiva."</div>
+          <p class="back-close">↺ Clic para cerrar</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ex-card rv rv-delay-2" onclick="this.classList.toggle('flipped')">
+      <div class="ex-inner">
+        <div class="ex-front">
+          <span class="ex-flip-hint">↻ Clic para revelar</span>
+          <span class="ex-icon">👥</span>
+          <p class="ex-num">Exhibición 2 · 3</p>
+          <h3 class="ex-title">La Explosión Demográfica</h3>
+          <p class="ex-teaser">De 46 a 73 millones: el precio humano que pagaron los bosques</p>
+        </div>
+        <div class="ex-back">
+          <h3 class="back-title">El Precio del Crecimiento</h3>
+          <p class="back-body">Entre los siglos XI y XIII, la población europea saltó de <em>46 a 73 millones de personas</em>. Este crecimiento fue posible por la revolución agrícola, pero tuvo un costo devastador para los bosques europeos.</p>
+          <p class="back-body">Las <em>grandes roturaciones</em> —la tala masiva de bosques para convertirlos en campos de labranza— transformaron el paisaje del continente. Cada boca nueva que alimentar requería más tierra, más leña, más madera. El bosque retrocedía. El suelo, sin descanso, comenzaba a <em>empobrecerse</em>.</p>
+          <div class="back-quote">"Este crecimiento desmedido causó el agotamiento de los suelos y dejó a la población vulnerable ante crisis de hambre y pestes."</div>
+          <p class="back-close">↺ Clic para cerrar</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ex-card rv rv-delay-3" onclick="this.classList.toggle('flipped')">
+      <div class="ex-inner">
+        <div class="ex-front">
+          <span class="ex-flip-hint">↻ Clic para revelar</span>
+          <span class="ex-icon">🏪</span>
+          <p class="ex-num">Exhibición 2 · 4</p>
+          <h3 class="ex-title">El Capital y sus Pistas de Baile</h3>
+          <p class="ex-teaser">La naturaleza reducida a escenario del proyecto burgués</p>
+        </div>
+        <div class="ex-back">
+          <h3 class="back-title">La Naturaleza como "Pista de Baile"</h3>
+          <p class="back-body">La burguesía comercial emergente necesitaba materias primas: lana, madera, pieles, minerales. El comercio no solo distribuía bienes; <em>intensificaba la extracción</em> de los mismos. La naturaleza se convirtió en la "pista de baile" sobre la que se construía el proyecto de desarrollo.</p>
+          <p class="back-body">Esta mentalidad —la naturaleza como recurso ilimitado para el proyecto humano— es el legado más duradero del Renacimiento. No los cuadros ni las catedrales: <em>la idea de que la naturaleza existe para ser usada</em>, y que crecer es siempre sinónimo de progreso.</p>
+          <div class="back-quote">"El comercio consolidó la idea burguesa de crecimiento infinito sobre una base natural finita. La primera crisis ambiental del capitalismo naciente ya estaba en marcha."</div>
+          <p class="back-close">↺ Clic para cerrar</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Population bar chart -->
+  <div class="dataviz rv" id="dataviz">
+    <p class="dv-title">Presión Demográfica sobre los Ecosistemas · S. XI – XIV</p>
+    <div class="bar-chart">
+      <div class="bar-item">
+        <div class="bar bar-1" id="b1" style="height:0"></div>
+        <span class="bar-val">46M</span>
+        <span class="bar-lbl">Siglo XI<br>Inicio del auge</span>
+      </div>
+      <div class="bar-item">
+        <div class="bar bar-2" id="b2" style="height:0"></div>
+        <span class="bar-val">73M</span>
+        <span class="bar-lbl">Siglo XIII<br>Pico demográfico</span>
+      </div>
+      <div class="bar-item">
+        <div class="bar bar-3" id="b3" style="height:0"></div>
+        <span class="bar-val">~50M</span>
+        <span class="bar-lbl">Post-Peste<br>Colapso S. XIV</span>
+      </div>
+    </div>
+    <p class="dv-note">El crecimiento que consumió los bosques de Europa — y terminó en catástrofe</p>
+  </div>
+
+  <div class="hall-insight rv">
+    <div class="insight-rule"></div>
+    <p class="insight-text">"El Renacimiento no comenzó en el siglo XV con los pintores florentinos. Comenzó en el siglo XII, cuando la burguesía aprendió a <em>ver</em> la naturaleza de otra manera: no como hogar sagrado, sino como materia prima para la acumulación."</p>
+    <p class="insight-src">Síntesis — Capítulo 8 · Ángel Maya</p>
+  </div>
+</section>
+
+<!-- TRANSITION 2→3 -->
+<div class="tr-panel tr-2">
+  <p class="tr-text rv">Y entonces llegó el <em style="color:var(--rc)">límite</em>. La tierra que había sido explotada sin tregua durante dos siglos presentó su cuenta. El siglo XIV sería el más brutal de la historia medieval — y su causa tenía raíces en el suelo.</p>
+</div>
+
+<!-- ==============================
+     HALL III: CRISIS
+============================== -->
+<section id="hall-3" class="hall" data-soil="8" data-soil-text="Suelo agotado · Crisis">
+  <div class="hall-hdr rv">
+    <p class="hall-num">Sala III de III</p>
+    <p class="hall-period">Siglo XIV · Europa en Colapso</p>
+    <h2 class="hall-title">Los Límites Ambientales<br>del Crecimiento Europeo</h2>
+    <p class="hall-sub">El suelo habló. Y su respuesta fue hambre, peste y silencio. La naturaleza no impone castigos morales — impone consecuencias físicas.</p>
+  </div>
+
+  <div class="exhibits-grid">
+
+    <div class="ex-card rv" onclick="this.classList.toggle('flipped')">
+      <div class="ex-inner">
+        <div class="ex-front">
+          <span class="ex-flip-hint">↻ Clic para revelar</span>
+          <span class="ex-icon">🌱</span>
+          <p class="ex-num">Exhibición 3 · 1</p>
+          <h3 class="ex-title">El Suelo que se Cansó</h3>
+          <p class="ex-teaser">Dos siglos de explotación sin recuperación llegaron a su límite físico</p>
+        </div>
+        <div class="ex-back">
+          <h3 class="back-title">El Agotamiento de la Base Material</h3>
+          <p class="back-body">Las tierras que durante el auge medieval habían producido cosechas abundantes comenzaron a rendir cada vez menos. La rotación trienal no compensaba siglos de explotación. Los <em>suelos marginales</em> —los más pobres, incorporados al cultivo durante las grandes roturaciones— fueron los primeros en colapsar.</p>
+          <p class="back-body">Sin abonos suficientes, sin descanso, sin bosques que aportaran materia orgánica, la tierra se convirtió en polvo. La producción disminuyó <em>exactamente cuando la población había llegado a su máximo histórico</em>. La trampa estaba cerrada.</p>
+          <div class="back-quote">"Se explotaron las tierras hasta su límite, incluyendo los suelos de baja calidad, lo que provocó su agotamiento. La falta de abonos deterioró aún más la tierra."<br><em>— Ángel Maya</em></div>
+          <p class="back-close">↺ Clic para cerrar</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ex-card rv rv-delay-1" onclick="this.classList.toggle('flipped')">
+      <div class="ex-inner">
+        <div class="ex-front">
+          <span class="ex-flip-hint">↻ Clic para revelar</span>
+          <span class="ex-icon">☠️</span>
+          <p class="ex-num">Exhibición 3 · 2</p>
+          <h3 class="ex-title">La Gran Hambruna y la Peste</h3>
+          <p class="ex-teaser">Cómo el deterioro ambiental creó el caldo de cultivo para la catástrofe</p>
+        </div>
+        <div class="ex-back">
+          <h3 class="back-title">Cadena de Colapsos</h3>
+          <p class="back-body">El siglo XIV desplegó una cadena de catástrofes con raíces ambientales profundas. La <em>Gran Hambruna (1315–1322)</em> mató millones. Las cosechas fallidas por suelos agotados dejaron a la población desnutrida y sin defensas inmunológicas.</p>
+          <p class="back-body">En ese estado de fragilidad llegó la <em>Peste Negra (1347–1353)</em>. Una población malnutrida, hacinada por la escasez de tierras, no tenía capacidad de resistir. Murió entre un tercio y la mitad de la población europea. No fue castigo divino: fue el resultado lógico de <em>haber superado la capacidad de carga de los ecosistemas</em>.</p>
+          <div class="back-quote">"La crisis del siglo XIV fue causada por la relación entre el deterioro ambiental y los límites del desarrollo económico, social y tecnológico de la época."</div>
+          <p class="back-close">↺ Clic para cerrar</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ex-card rv rv-delay-2" onclick="this.classList.toggle('flipped')">
+      <div class="ex-inner">
+        <div class="ex-front">
+          <span class="ex-flip-hint">↻ Clic para revelar</span>
+          <span class="ex-icon">🔬</span>
+          <p class="ex-num">Exhibición 3 · 3</p>
+          <h3 class="ex-title">La Ciencia que no Llegó a Tiempo</h3>
+          <p class="ex-teaser">Por qué el conocimiento no pudo frenar lo que la codicia había iniciado</p>
+        </div>
+        <div class="ex-back">
+          <h3 class="back-title">El Límite del Conocimiento Medieval</h3>
+          <p class="back-body">Ángel Maya señala que el desarrollo tecnológico medieval era limitado y las ideas científicas frecuentemente obstaculizadas por el dogma. <em>No hubo soluciones suficientes</em> para evitar el deterioro ambiental porque no existían los instrumentos conceptuales para comprenderlo.</p>
+          <p class="back-body">Nadie en el siglo XIV podía entender el concepto de "capacidad de carga de un ecosistema". La naturaleza parecía infinita porque nunca había sido <em>mapeada como un sistema con límites</em>. Solo cuando esos límites se manifestaron —en forma de hambre, muerte y abandono de tierras— la humanidad comprendió, demasiado tarde, que la naturaleza también tiene voz.</p>
+          <div class="back-quote">"Si no se cuidan los recursos naturales, se corre el riesgo de cometer los mismos errores. La historia muestra que cuando se llega a ese punto, las crisis llegan sí o sí."</div>
+          <p class="back-close">↺ Clic para cerrar</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="hall-insight rv">
+    <div class="insight-rule"></div>
+    <p class="insight-text">"El siglo XIV no fue un accidente. Fue la consecuencia inevitable de dos siglos de explotación que ignoró los límites biológicos de la tierra. La naturaleza presentó su cuenta, y la humanidad pagó con hambre, <em>pestilencia y silencio</em>."</p>
+    <p class="insight-src">Síntesis — Capítulo 9 · Ángel Maya</p>
+  </div>
+</section>
+
+<div class="section-div"></div>
+
+<!-- ==============================
+     EL ESPEJO: COLOMBIA
+============================== -->
+<section id="colombia">
+  <div class="col-wrap">
+    <div class="rv">
+      <p class="col-label">El Espejo · Colombia y América Latina Hoy</p>
+      <h2 class="col-title">¿Estamos repitiendo el guión?</h2>
+      <p class="col-text">A más de seis siglos de distancia, los mismos patrones que Ángel Maya identifica en la Europa medieval se reproducen con llamativa fidelidad en Colombia y América Latina.</p>
+      <p class="col-text">La mentalidad que desacralizó los bosques europeos para el comercio medieval es la misma que hoy justifica la deforestación del Amazonas, la minería ilegal en el Chocó, y la sobreexplotación de suelos agrícolas sin período de recuperación.</p>
+      <p class="col-text">Seguimos viendo la naturaleza como algo para usar y ya, no como algo con límites. Y eso preocupa, porque la historia muestra que cuando se llega a ese punto, las crisis llegan sí o sí.</p>
+    </div>
+    <div class="parallels rv rv-delay-2">
+      <div class="par-item">
+        <div class="par-then"><strong>Siglos XII–XIV</strong>Grandes roturaciones: tala masiva de bosques para campos de labranza</div>
+        <div class="par-arrow">→</div>
+        <div class="par-now"><strong>Hoy</strong>Deforestación del Amazonas y el Chocó para ganadería extensiva y cultivos</div>
+      </div>
+      <div class="par-item">
+        <div class="par-then"><strong>Siglos XII–XIV</strong>Suelos explotados hasta el agotamiento sin períodos de recuperación</div>
+        <div class="par-arrow">→</div>
+        <div class="par-now"><strong>Hoy</strong>Degradación de suelos colombianos por sobreuso y agroquímicos intensivos</div>
+      </div>
+      <div class="par-item">
+        <div class="par-then"><strong>Siglo XIV</strong>La tierra "cansada" produce crisis alimentaria y colapso social</div>
+        <div class="par-arrow">→</div>
+        <div class="par-now"><strong>¿Mañana?</strong>Crisis hídrica, alimentaria y climática si continuamos sin cambiar el curso</div>
+      </div>
+      <div class="par-item">
+        <div class="par-then"><strong>Burguesía medieval</strong>Naturaleza como "pista de baile" para el proyecto económico burgués</div>
+        <div class="par-arrow">→</div>
+        <div class="par-now"><strong>Hoy</strong>Ecosistemas clave como el Amazonas sacrificados por beneficios económicos inmediatos</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==============================
+     FINALE: LA METÁFORA
+============================== -->
+<section id="finale">
+  <canvas id="finale-canvas"></canvas>
+  <div class="finale-content rv">
+    <p class="finale-label">La Metáfora Central · Capítulos 7, 8 y 9</p>
+    <h2 class="finale-metaphor">La tierra es<br>como un <em>limón</em><br>que se exprime<br>hasta agotarse.</h2>
+    <p class="finale-text">Los tres capítulos cuentan una sola historia: la de una civilización que aprendió a exprimir la naturaleza cada vez con más fuerza, primero lentamente —Roma y el Medioevo—, luego con urgencia creciente —los Renacimientos—, hasta que el limón no dio más jugo. El siglo XIV fue ese momento. Nuestra pregunta hoy es: ¿cuándo llegará el nuestro?</p>
+    <div class="finale-credits">
+      <p>La Fragilidad Ambiental de la Cultura · Augusto Ángel Maya</p>
+      <p>Capítulos 7, 8 y 9 · Impactos Ambientales · Universidad del Valle</p>
+      <p>Paula Guevara · Jose David Giraldo · Ingeniería de Alimentos</p>
+    </div>
+  </div>
+</section>
+
+<script>
+// ============================================
+// THREE.JS HERO EARTH
+// ============================================
+(function () {
+  var canvas = document.getElementById('hero-canvas');
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 500);
+  camera.position.set(0, 0, 13);
+
+  // Stars
+  var starGeo = new THREE.BufferGeometry();
+  var N = 2200, sp = new Float32Array(N * 3);
+  for (var i = 0; i < N * 3; i++) sp[i] = (Math.random() - .5) * 280;
+  starGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xbbbbbb, size: 0.14, transparent: true, opacity: .7 })));
+
+  // Procedural earth texture
+  var tc = document.createElement('canvas');
+  tc.width = 512; tc.height = 256;
+  var cx = tc.getContext('2d');
+  cx.fillStyle = '#1a3d2e'; cx.fillRect(0, 0, 512, 256);
+  var land = [
+    [185,95,55,65],[175,155,42,55],[82,108,38,58],[315,92,85,52],
+    [350,100,35,30],[220,140,30,25],[130,85,20,15],[410,130,22,18]
+  ];
+  land.forEach(function(l){
+    cx.beginPath();
+    cx.ellipse(l[0],l[1],l[2],l[3],.15,0,Math.PI*2);
+    cx.fillStyle='#2d8a4e'; cx.fill();
+  });
+  for(var j=0;j<4000;j++){
+    cx.globalAlpha=Math.random()*.12;
+    cx.fillStyle=Math.random()>.5?'#1a3d2e':'#3da864';
+    cx.beginPath();
+    cx.arc(Math.random()*512,Math.random()*256,Math.random()*2.5,0,Math.PI*2);
+    cx.fill();
+  }
+  cx.globalAlpha=1;
+  var etex = new THREE.CanvasTexture(tc);
+
+  var earthMat = new THREE.MeshPhongMaterial({ map: etex, shininess: 25, specular: new THREE.Color(0x1a3d2e) });
+  var earth = new THREE.Mesh(new THREE.SphereGeometry(4, 64, 64), earthMat);
+  scene.add(earth);
+
+  // Atmosphere
+  scene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(4.18, 64, 64),
+    new THREE.MeshPhongMaterial({ color: 0x4fc3f7, transparent: true, opacity: .07, side: THREE.FrontSide })
+  ));
+
+  // Forest particles
+  var fpGeo = new THREE.BufferGeometry();
+  var fpc = 300, fpPos = new Float32Array(fpc * 3);
+  for(var k=0;k<fpc;k++){
+    var th=Math.random()*Math.PI*2, ph=Math.acos(2*Math.random()-1), r=4.08;
+    fpPos[k*3]=r*Math.sin(ph)*Math.cos(th);
+    fpPos[k*3+1]=r*Math.sin(ph)*Math.sin(th);
+    fpPos[k*3+2]=r*Math.cos(ph);
+  }
+  fpGeo.setAttribute('position',new THREE.BufferAttribute(fpPos,3));
+  var fpMat = new THREE.PointsMaterial({color:0x5cbf82,size:.1,transparent:true,opacity:.9});
+  var fp = new THREE.Points(fpGeo, fpMat);
+  scene.add(fp);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0x223322,.85));
+  var sun = new THREE.DirectionalLight(0xffeecc,1.6); sun.position.set(10,4,8); scene.add(sun);
+  scene.add(new THREE.DirectionalLight(0x224422,.25).position.set(-10,-4,-8));
+
+  // Scroll-based degradation
+  window.addEventListener('scroll', function(){
+    var f = Math.min(window.scrollY / (window.innerHeight * 3.5), 1);
+    earthMat.color.lerpColors(new THREE.Color(0x2d8a4e), new THREE.Color(0x5c2000), f * .6);
+    fpMat.opacity = Math.max(0, .9 - f * 2);
+  });
+
+  var t = 0;
+  function animate(){
+    requestAnimationFrame(animate);
+    t += .004;
+    earth.rotation.y += .0018;
+    fp.rotation.y += .0018;
+    camera.position.x = Math.sin(t * .08) * .6;
+    camera.position.y = Math.sin(t * .05) * .35;
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', function(){
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+})();
+
+// ============================================
+// FINALE PARTICLES
+// ============================================
+(function(){
+  var c = document.getElementById('finale-canvas');
+  var ctx = c.getContext('2d');
+  function resize(){ c.width=c.offsetWidth; c.height=c.offsetHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  var cols = ['#8b2500','#c9a227','#5cbf82','#a02800','#f0c040','#2d8a4e'];
+  var pts = [];
+  for(var i=0;i<100;i++){
+    pts.push({
+      x:Math.random()*c.width, y:Math.random()*c.height,
+      r:Math.random()*2+.4,
+      vx:(Math.random()-.5)*.25, vy:(Math.random()-.5)*.25,
+      col:cols[Math.floor(Math.random()*cols.length)],
+      op:Math.random()*.35+.08
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    pts.forEach(function(p){
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=c.width; if(p.x>c.width)p.x=0;
+      if(p.y<0)p.y=c.height; if(p.y>c.height)p.y=0;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.col; ctx.globalAlpha=p.op; ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ============================================
+// SCROLL REVEAL
+// ============================================
+var rvEls = document.querySelectorAll('.rv');
+var rvObs = new IntersectionObserver(function(entries){
+  entries.forEach(function(e){ if(e.isIntersecting) e.target.classList.add('vis'); });
+}, { threshold: 0.08 });
+rvEls.forEach(function(el){ rvObs.observe(el); });
+
+// ============================================
+// SOIL HEALTH METER
+// ============================================
+var halls = document.querySelectorAll('.hall[data-soil]');
+var soilFill = document.getElementById('soil-fill');
+var soilText = document.getElementById('soil-text');
+
+var soilObs = new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(e.isIntersecting){
+      var pct = e.target.dataset.soil;
+      var txt = e.target.dataset.soilText;
+      soilFill.style.width = pct + '%';
+      soilText.textContent = txt;
+      if(pct > 60) soilFill.style.background = 'var(--vc)';
+      else if(pct > 25) soilFill.style.background = 'var(--dm)';
+      else soilFill.style.background = 'var(--rc)';
+    }
+  });
+}, { threshold: 0.3 });
+halls.forEach(function(h){ soilObs.observe(h); });
+
+// ============================================
+// BAR CHART ANIMATION
+// ============================================
+var bObs = new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(e.isIntersecting){
+      document.getElementById('b1').style.height='78px';
+      document.getElementById('b2').style.height='130px';
+      document.getElementById('b3').style.height='55px';
+      bObs.disconnect();
+    }
+  });
+}, { threshold: 0.5 });
+var dv = document.getElementById('dataviz');
+if(dv) bObs.observe(dv);
+
+// ============================================
+// HERO PARALLAX
+// ============================================
+window.addEventListener('scroll', function(){
+  var s = window.scrollY;
+  var hc = document.querySelector('.hero-content');
+  if(hc && s < window.innerHeight){
+    hc.style.transform = 'translateY(' + s * .28 + 'px)';
+    hc.style.opacity = 1 - s / (window.innerHeight * .65);
+  }
+});
+</script>
+</body>
+</html>

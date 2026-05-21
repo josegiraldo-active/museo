@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c ' *)",
+      "PowerShell(python --version)",
+      "PowerShell(python3 --version)",
+      "PowerShell(py --version)",
+      "Skill(pdf)",
+      "Skill(pdf:*)",
+      "Bash(Get-Content \"C:\\\\Users\\\\jose8\\\\Documents\\\\Enciclopedia interactiva\\\\museo_3d.html\")",
+      "Bash(Measure-Object -Line)",
+      "PowerShell(\\(Get-Content \"C:\\\\Users\\\\jose8\\\\Documents\\\\Enciclopedia interactiva\\\\museo_3d.html\"\\).Count)",
+      "Bash(node --input-type=module --experimental-vm-modules)",
+      "Bash(Get-ChildItem \"C:\\\\Users\\\\jose8\\\\Documents\\\\Enciclopedia interactiva\\\\cuadros\")",
+      "Bash(Select-Object Name)"
+    ]
+  }
+}
